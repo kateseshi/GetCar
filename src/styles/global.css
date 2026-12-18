@@ -2,11 +2,14 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource/instrument-serif/latin-400.css";
+@import "@fontsource/instrument-serif/latin-400-italic.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-heading: "Instrument Serif", ui-serif, Georgia, serif;
+    --font-display: "Instrument Serif", ui-serif, Georgia, serif;
     --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -49,83 +52,61 @@
 }
 
 /*
- * GetCar palette (client-chosen):
- *   Ink #111111, Graphite #1E1E1E, Paper #F5F5F5, Steel #929292.
- * Steel is only 3:1 on white, so small grey text on light surfaces uses
- * #646464 (5.9:1, WCAG AA). On Ink/Graphite, Steel passes (6.4:1).
+ * GetCar luxury showroom palette (from the client's reference):
+ *   Void #0B0A08 (page), Surface #14120F, Raised #1D1A15, Line #2D2820,
+ *   Gold #D1AD66 (accent, 9.6:1 on Void), Cream #F4EEE3 (text),
+ *   Mist #A59E90 (secondary text, 7.4:1 on Void, 6.3:1 on Raised).
+ * Old names (ink, graphite, paper, steel) remain as aliases.
  */
 :root {
-    --ink: #111111;
-    --graphite: #1e1e1e;
-    --paper: #f5f5f5;
-    --steel: #929292;
+    --void: #0b0a08;
+    --surface: #14120f;
+    --raised: #1d1a15;
+    --line: #2d2820;
+    --gold: #d1ad66;
+    --gold-light: #ecd393;
+    --gold-deep: #b98a3e;
+    --cream: #f4eee3;
+    --mist: #a59e90;
 
-    --background: #ffffff;
-    --foreground: var(--ink);
-    --card: #ffffff;
-    --card-foreground: var(--ink);
-    --popover: #ffffff;
-    --popover-foreground: var(--ink);
-    --primary: var(--ink);
-    --primary-foreground: var(--paper);
-    --secondary: var(--paper);
-    --secondary-foreground: var(--ink);
-    --muted: var(--paper);
-    --muted-foreground: #646464;
-    --accent: #ebebeb;
-    --accent-foreground: var(--ink);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: #e2e2e2;
-    --input: #d4d4d4;
-    --ring: var(--ink);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.25rem;
-    --sidebar: var(--paper);
-    --sidebar-foreground: var(--ink);
-    --sidebar-primary: var(--ink);
-    --sidebar-primary-foreground: var(--paper);
-    --sidebar-accent: #ebebeb;
-    --sidebar-accent-foreground: var(--ink);
-    --sidebar-border: #e2e2e2;
-    --sidebar-ring: var(--ink);
-}
+    --ink: var(--void);
+    --graphite: var(--surface);
+    --paper: var(--cream);
+    --steel: var(--mist);
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --background: var(--void);
+    --foreground: var(--cream);
+    --card: var(--surface);
+    --card-foreground: var(--cream);
+    --popover: var(--raised);
+    --popover-foreground: var(--cream);
+    --primary: var(--gold);
+    --primary-foreground: #17130b;
+    --secondary: var(--raised);
+    --secondary-foreground: var(--cream);
+    --muted: var(--raised);
+    --muted-foreground: var(--mist);
+    --accent: #2a261e;
+    --accent-foreground: var(--cream);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --border: var(--line);
+    --input: #3a3429;
+    --ring: var(--gold);
+    --chart-1: var(--gold);
+    --chart-2: var(--gold-deep);
+    --chart-3: var(--mist);
+    --chart-4: var(--line);
+    --chart-5: var(--raised);
+    --radius: 0.75rem;
+    --sidebar: var(--surface);
+    --sidebar-foreground: var(--cream);
+    --sidebar-primary: var(--gold);
+    --sidebar-primary-foreground: #17130b;
+    --sidebar-accent: #2a261e;
+    --sidebar-accent-foreground: var(--cream);
+    --sidebar-border: var(--line);
+    --sidebar-ring: var(--gold);
+    color-scheme: dark;
 }
 
 @layer base {
@@ -140,6 +121,9 @@
     font-stretch: 100%;
     scroll-behavior: smooth;
     }
+  ::selection {
+    background: color-mix(in srgb, var(--gold) 35%, transparent);
+    }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
   }
@@ -150,39 +134,56 @@
     --color-graphite: var(--graphite);
     --color-paper: var(--paper);
     --color-steel: var(--steel);
+    --color-void: var(--void);
+    --color-surface: var(--surface);
+    --color-raised: var(--raised);
+    --color-line: var(--line);
+    --color-gold: var(--gold);
+    --color-gold-light: var(--gold-light);
+    --color-gold-deep: var(--gold-deep);
+    --color-cream: var(--cream);
+    --color-mist: var(--mist);
 }
 
 /*
- * Display type: Archivo at its widest (125%), uppercase, for page and
- * section headings only. Scale ≈ 1.25 (16 · 20 · 25 · 31 · 39 · 49 · 61 · 76).
+ * Display type: Instrument Serif, sentence case, for page and section
+ * headings. Body and UI stay in Archivo. Scale ≈ 1.25.
  */
 @utility font-wide {
     font-stretch: 125%;
 }
 @utility display-xl {
-    font-stretch: 125%;
-    font-weight: 650;
-    text-transform: uppercase;
-    font-size: clamp(2.25rem, 1.2rem + 4.6vw, 4.75rem);
-    line-height: 0.98;
-    letter-spacing: -0.01em;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.75rem, 1.4rem + 5.2vw, 5.75rem);
+    line-height: 1;
+    letter-spacing: -0.015em;
     text-wrap: balance;
 }
 @utility display-lg {
-    font-stretch: 125%;
-    font-weight: 650;
-    text-transform: uppercase;
-    font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
-    line-height: 1.02;
-    letter-spacing: -0.005em;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
     text-wrap: balance;
 }
 @utility display-md {
-    font-stretch: 125%;
-    font-weight: 600;
-    text-transform: uppercase;
-    font-size: 1.25rem;
-    line-height: 1.15;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.75rem;
+    line-height: 1.1;
+}
+/* Polished-gold fill for primary buttons; text stays dark for 9:1 contrast. */
+@utility bg-gold-sheen {
+    background-image: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 45%, var(--gold-deep) 100%);
+    color: #17130b;
+}
+@utility text-gold-sheen {
+    background-image: linear-gradient(180deg, var(--gold-light), var(--gold) 60%, var(--gold-deep));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
 @utility container-page {
     margin-inline: auto;

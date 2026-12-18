@@ -18,7 +18,7 @@ export const CATEGORY_OPTIONS: readonly { value: CategoryFilter; label: string }
 	{ value: 'Electric', label: 'Electric' },
 	{ value: 'SUV', label: 'SUV' },
 	{ value: 'Sedan', label: 'Sedan' },
-	{ value: 'Compact', label: 'Compact' },
+	{ value: 'Sports', label: 'Sports' },
 ];
 
 /** Category filter + case-insensitive search on name, category and subtitle. */

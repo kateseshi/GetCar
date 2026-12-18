@@ -33,7 +33,7 @@ export default function RateCalculator({ cars, initialSlug }: { cars: RateCalcul
 	const saving = car.price * days - total;
 
 	return (
-		<div className="grid gap-8 border bg-background p-6 sm:p-8 md:grid-cols-2 md:gap-12">
+		<div className="grid gap-8 rounded-2xl border bg-raised p-6 sm:p-8 md:grid-cols-2 md:gap-12">
 			<div className="space-y-6">
 				<div className="space-y-1.5">
 					<label htmlFor={ids.car} className="text-sm font-medium">
@@ -65,7 +65,7 @@ export default function RateCalculator({ cars, initialSlug }: { cars: RateCalcul
 						aria-labelledby={ids.trip}
 					>
 						{TRIP_OPTIONS.map((option) => (
-							<ToggleGroupItem key={option.value} value={option.value} className="px-5">
+							<ToggleGroupItem key={option.value} value={option.value} className="rounded-full px-4 data-[state=on]:border-gold data-[state=on]:bg-gold data-[state=on]:text-[#17130b] data-[state=on]:font-semibold px-5">
 								{option.label}
 							</ToggleGroupItem>
 						))}
@@ -76,7 +76,7 @@ export default function RateCalculator({ cars, initialSlug }: { cars: RateCalcul
 			<dl aria-live="polite" className="grid content-start gap-5 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-12">
 				<div>
 					<dt className="text-sm text-muted-foreground">Price per day</dt>
-					<dd className="font-wide text-3xl font-semibold tabular-nums">{formatPrice(rate.daily)}</dd>
+					<dd className="font-display text-4xl text-gold tabular-nums">{formatPrice(rate.daily)}</dd>
 				</div>
 				<div>
 					<dt className="text-sm text-muted-foreground">

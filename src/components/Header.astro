@@ -1,8 +1,9 @@
 ---
 /**
- * Site header (FR-01): wordmark + Cars, About, FAQ, Contact.
- * variant="overlay" sits on top of a dark hero with light text;
- * variant="solid" is the white bar used on every other page.
+ * Site header (FR-01): a floating pill with the wordmark, Cars, About, FAQ,
+ * Contact, and "Browse the fleet". variant="overlay" floats over the home
+ * hero; "solid" sits at the top of every other page.
+ * No sign-in or booking button: the site has no accounts or online booking.
  */
 interface Props {
 	variant?: 'overlay' | 'solid';
@@ -22,24 +23,17 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
 const isCurrent = (href: string) => path === href || (href !== '/' && path.startsWith(href));
 ---
 
-<header
-	class:list={[
-		'z-30 w-full',
-		overlay ? 'absolute inset-x-0 top-0 text-white' : 'relative border-b bg-background text-foreground',
-	]}
->
+<header class:list={['z-30 w-full px-3 pt-3 sm:px-6 sm:pt-5', overlay ? 'absolute inset-x-0 top-0' : 'relative']}>
 	<a
 		href="#main"
-		class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-sm focus:bg-background focus:px-4 focus:py-2 focus:text-foreground"
+		class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-gold focus:px-4 focus:py-2 focus:text-[#17130b]"
 	>
 		Skip to content
 	</a>
-	<div class="container-page flex h-16 items-center justify-between gap-6 sm:h-20">
-		<a href="/" class="font-wide text-lg font-semibold tracking-tight uppercase" aria-label="GetCar home">
-			GetCar
-		</a>
+	<div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 rounded-full border border-white/10 bg-black/45 pr-2 pl-5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md sm:h-16 sm:pl-7">
+		<a href="/" class="font-display text-2xl text-gold italic sm:text-[1.7rem]" aria-label="GetCar home">GetCar</a>
 
-		<nav aria-label="Main" class="hidden sm:block">
+		<nav aria-label="Main" class="hidden md:block">
 			<ul class="flex items-center gap-8 text-sm">
 				{
 					links.map((link) => (
@@ -47,10 +41,7 @@ const isCurrent = (href: string) => path === href || (href !== '/' && path.start
 							<a
 								href={link.href}
 								aria-current={isCurrent(link.href) ? 'page' : undefined}
-								class:list={[
-									'underline-offset-8 decoration-1 hover:underline aria-[current=page]:underline',
-									overlay ? 'text-white/85 hover:text-white aria-[current=page]:text-white' : 'text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground',
-								]}
+								class="relative py-2 text-cream/75 transition-colors hover:text-cream aria-[current=page]:text-gold aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-1 aria-[current=page]:after:-bottom-1 aria-[current=page]:after:h-px aria-[current=page]:after:bg-gold"
 							>
 								{link.label}
 							</a>
@@ -60,33 +51,40 @@ const isCurrent = (href: string) => path === href || (href !== '/' && path.start
 			</ul>
 		</nav>
 
-		<details class="group relative sm:hidden">
-			<summary
-				class:list={[
-					'flex cursor-pointer list-none items-center gap-2 rounded-sm px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden',
-					overlay ? 'border border-white/30' : 'border',
-				]}
+		<div class="flex items-center gap-2">
+			<a
+				href="/cars/"
+				class="hidden h-10 items-center rounded-full border border-gold/60 px-5 text-sm font-semibold text-gold transition-colors hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:inline-flex"
 			>
-				<span class="group-open:hidden">Menu</span>
-				<span class="hidden group-open:inline">Close</span>
-			</summary>
-			<nav aria-label="Main" class="absolute top-full right-0 mt-2 w-56 rounded-sm border bg-background p-2 text-foreground shadow-lg">
-				<ul>
-					{
-						links.map((link) => (
-							<li>
-								<a
-									href={link.href}
-									aria-current={isCurrent(link.href) ? 'page' : undefined}
-									class="block rounded-sm px-3 py-2.5 text-base hover:bg-muted aria-[current=page]:font-semibold"
-								>
-									{link.label}
-								</a>
-							</li>
-						))
-					}
-				</ul>
-			</nav>
-		</details>
+				Browse the fleet
+			</a>
+
+			<details class="group relative md:hidden">
+				<summary class="flex h-10 cursor-pointer list-none items-center rounded-full border border-white/15 px-4 text-sm font-medium text-cream [&::-webkit-details-marker]:hidden">
+					<span class="group-open:hidden">Menu</span>
+					<span class="hidden group-open:inline">Close</span>
+				</summary>
+				<nav aria-label="Main" class="absolute top-full right-0 mt-3 w-60 rounded-2xl border bg-raised p-2 shadow-2xl">
+					<ul>
+						{
+							links.map((link) => (
+								<li>
+									<a
+										href={link.href}
+										aria-current={isCurrent(link.href) ? 'page' : undefined}
+										class="block rounded-xl px-4 py-3 text-base text-cream hover:bg-white/5 aria-[current=page]:text-gold"
+									>
+										{link.label}
+									</a>
+								</li>
+							))
+						}
+						<li class="mt-1 border-t pt-1 sm:hidden">
+							<a href="/cars/" class="block rounded-xl px-4 py-3 text-base font-semibold text-gold hover:bg-white/5">Browse the fleet</a>
+						</li>
+					</ul>
+				</nav>
+			</details>
+		</div>
 	</div>
 </header>

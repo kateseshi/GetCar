@@ -15,7 +15,7 @@ const points = [
 ];
 ---
 
-<section aria-labelledby="included-heading" class="bg-paper py-20 sm:py-24">
+<section aria-labelledby="included-heading" class="bg-surface py-20 sm:py-24">
 	<div class="container-page grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
 		<div class="space-y-8">
 			<div class="space-y-5">
@@ -28,7 +28,7 @@ const points = [
 				{
 					points.map((point) => (
 						<li class="flex gap-3">
-							<Check aria-hidden className="mt-0.5 size-5 shrink-0" />
+							<Check aria-hidden className="mt-0.5 size-5 shrink-0 text-gold" />
 							<span>{point}</span>
 						</li>
 					))
@@ -36,16 +36,16 @@ const points = [
 			</ul>
 			<a
 				href="/cars/"
-				class="inline-flex h-11 items-center justify-center rounded-sm bg-ink px-6 text-sm font-semibold text-paper transition-colors hover:bg-graphite focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+				class="inline-flex h-11 items-center justify-center rounded-full bg-gold-sheen px-6 text-sm font-semibold transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
 			>
 				Explore the cars
 			</a>
 		</div>
 
-		<div class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-sm bg-white">
+		<div class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl border bg-raised">
 			{
 				image ? (
-					<img src={image} alt="A white SUV parked by a mountain road near Almaty" loading="lazy" class="size-full object-cover" />
+					<img src={image} alt="A luxury SUV parked by a mountain road near Almaty" loading="lazy" class="size-full object-cover" />
 				) : (
 					<img src="/cars/placeholder.svg" alt="" class="w-3/4 opacity-80" loading="lazy" />
 				)

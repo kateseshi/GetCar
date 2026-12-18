@@ -18,7 +18,7 @@ const facts = [
 ---
 
 <section aria-labelledby="mountains-heading" class="bg-background pb-20 sm:pb-24">
-	<div class="relative isolate overflow-hidden bg-ink text-paper">
+	<div class="relative isolate overflow-hidden bg-surface text-cream">
 		{
 			image ? (
 				<img src={image} alt="" loading="lazy" class="absolute inset-0 -z-20 size-full object-cover" />
@@ -32,11 +32,11 @@ const facts = [
 		<div class="container-page space-y-6 pt-24 pb-40 sm:pt-32 sm:pb-44">
 			<h2 id="mountains-heading" class="display-lg max-w-2xl">Weekends in the mountains</h2>
 			<p class="max-w-md text-white/80">
-				Medeu, Shymbulak and Big Almaty Lake are about an hour from the city. An SUV makes the last stretch easier.
+				Medeu, Shymbulak and Big Almaty Lake are about an hour from the city. A Cullinan or G 63 makes the last stretch effortless.
 			</p>
 			<a
 				href="/cars/?category=SUV"
-				class="inline-flex h-11 items-center justify-center rounded-sm border border-white/40 px-6 text-sm font-semibold transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper"
+				class="inline-flex h-11 items-center justify-center rounded-full border border-white/25 bg-white/5 px-6 text-sm font-semibold transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
 			>
 				See the SUVs
 			</a>
@@ -44,12 +44,12 @@ const facts = [
 	</div>
 
 	<div class="container-page relative z-10 -mt-24">
-		<dl class="grid grid-cols-2 border bg-background shadow-sm lg:grid-cols-4">
+		<dl class="grid grid-cols-2 overflow-hidden rounded-2xl border bg-raised shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] lg:grid-cols-4">
 			{
 				facts.map((fact, index) => (
 					<div class:list={['flex flex-col-reverse gap-2 p-6 sm:p-8', index % 2 === 1 && 'border-l', index >= 2 && 'border-t lg:border-t-0', index === 2 && 'lg:border-l']}>
 						<dt class="text-sm text-muted-foreground">{fact.label}</dt>
-						<dd class="font-wide text-2xl font-semibold tabular-nums sm:text-3xl">{fact.value}</dd>
+						<dd class="font-display text-3xl text-gold tabular-nums sm:text-4xl">{fact.value}</dd>
 					</div>
 				))
 			}

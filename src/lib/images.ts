@@ -19,6 +19,8 @@ export function imageIfExists(url: string): string | undefined {
 
 export const SITE_IMAGES = {
 	hero: '/images/hero.jpg',
+	/** Transparent PNG of several cars side by side, shown on the hero stage. */
+	heroLineup: '/images/hero-lineup.png',
 	included: '/images/included.jpg',
 	mountains: '/images/mountains.jpg',
 	why: '/images/why.jpg',
@@ -26,7 +28,7 @@ export const SITE_IMAGES = {
 		Electric: '/images/categories/electric.png',
 		SUV: '/images/categories/suv.png',
 		Sedan: '/images/categories/sedan.png',
-		Compact: '/images/categories/compact.png',
+		Sports: '/images/categories/sports.png',
 	},
 } as const;
 

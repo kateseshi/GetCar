@@ -7,10 +7,10 @@ import { CAR_CATEGORIES, cars, formatPrice } from '@/data/cars';
 import { SITE_IMAGES, imageIfExists } from '@/lib/images';
 
 const blurbs: Record<(typeof CAR_CATEGORIES)[number], string> = {
-	Electric: 'Quiet and quick, with no fuel to pay for.',
-	SUV: 'Ground clearance and space for trips into the mountains.',
-	Sedan: 'Comfortable for business days and airport runs.',
-	Compact: 'Easy to park in the centre and light on fuel.',
+	Electric: 'Silent, instant power from Porsche, BMW and Mercedes.',
+	SUV: 'Cullinan, Urus and G 63 for the city and the mountains.',
+	Sedan: 'Maybach, Bentley and Rolls-Royce for business and occasions.',
+	Sports: 'Porsche, Ferrari and McLaren for the drive itself.',
 };
 
 const tiles = CAR_CATEGORIES.map((category) => {
@@ -33,12 +33,12 @@ const tiles = CAR_CATEGORIES.map((category) => {
 			{
 				tiles.map((tile) => (
 					<li>
-						<a href={tile.href} class="group flex items-center gap-6 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+						<a href={tile.href} class="group flex items-center gap-6 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
 							<span class="flex aspect-[16/9] w-36 shrink-0 items-center justify-center sm:w-44">
 								{tile.image ? (
 									<img src={tile.image} alt="" width="352" height="198" loading="lazy" class="size-full object-contain" />
 								) : (
-									<svg aria-hidden="true" viewBox="0 0 160 70" class="w-full text-steel" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+									<svg aria-hidden="true" viewBox="0 0 160 70" class="w-full text-gold/60 transition-colors group-hover:text-gold" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
 										<path d="M14 52h-6v-14c0-6 4-10 10-11l22-4 18-14c3-2 6-3 10-3h34c4 0 8 2 11 5l17 17 15 3c6 1 9 6 9 11v10h-8" />
 										<circle cx="38" cy="52" r="10" />
 										<circle cx="124" cy="52" r="10" />
@@ -47,7 +47,7 @@ const tiles = CAR_CATEGORIES.map((category) => {
 								)}
 							</span>
 							<span class="space-y-1.5">
-								<span class="block display-md group-hover:underline group-hover:underline-offset-4">{tile.category}</span>
+								<span class="block display-md transition-colors group-hover:text-gold">{tile.category}</span>
 								<span class="block max-w-xs text-sm text-muted-foreground">{tile.blurb}</span>
 								<span class="block text-sm font-medium">
 									{tile.count} cars, from {formatPrice(tile.from)} a day

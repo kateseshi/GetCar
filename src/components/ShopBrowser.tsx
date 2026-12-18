@@ -43,11 +43,19 @@ export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 	// Observer: subscribe once; the returned unsubscribe runs on unmount.
 	useEffect(() => hub.subscribe(setObserverState), [hub]);
 
-	// Links like /cars/?category=SUV open the catalog pre-filtered.
+	// Links and the home search panel open the catalog pre-filtered:
+	// /cars/?category=SUV&trip=week&q=cullinan
 	useEffect(() => {
-		const requested = new URLSearchParams(window.location.search).get('category');
-		if (requested && isCategoryFilter(requested)) {
-			hub.publish({ ...DEFAULT_FILTER, ...initialFilter, category: requested });
+		const params = new URLSearchParams(window.location.search);
+		const change: { -readonly [K in keyof FilterEvent]?: FilterEvent[K] } = {};
+		const category = params.get('category');
+		const trip = params.get('trip');
+		const q = params.get('q');
+		if (category && isCategoryFilter(category)) change.category = category;
+		if (trip && isTrip(trip)) change.trip = trip;
+		if (q) change.query = q.slice(0, 100);
+		if (Object.keys(change).length > 0) {
+			hub.publish({ ...DEFAULT_FILTER, ...initialFilter, ...change });
 		}
 		// Runs once on mount, after the subscription above.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -128,7 +136,7 @@ export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 							className="flex-wrap"
 						>
 							{CATEGORY_OPTIONS.map((option) => (
-								<ToggleGroupItem key={option.value} value={option.value}>
+								<ToggleGroupItem key={option.value} value={option.value} className="rounded-full px-4 data-[state=on]:border-gold data-[state=on]:bg-gold data-[state=on]:text-[#17130b] data-[state=on]:font-semibold">
 									{option.label}
 								</ToggleGroupItem>
 							))}
@@ -147,7 +155,7 @@ export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 							aria-labelledby={ids.trip}
 						>
 							{TRIP_OPTIONS.map((option) => (
-								<ToggleGroupItem key={option.value} value={option.value}>
+								<ToggleGroupItem key={option.value} value={option.value} className="rounded-full px-4 data-[state=on]:border-gold data-[state=on]:bg-gold data-[state=on]:text-[#17130b] data-[state=on]:font-semibold">
 									{option.label}
 								</ToggleGroupItem>
 							))}

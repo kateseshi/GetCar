@@ -7,7 +7,7 @@ import { SITE_IMAGES, imageIfExists } from '@/lib/images';
 const image = imageIfExists(SITE_IMAGES.why);
 
 const reasons = [
-	{ icon: ShieldCheck, title: 'Checked before each trip', text: 'Every car is cleaned and inspected before it is handed over.' },
+	{ icon: ShieldCheck, title: 'Checked before each trip', text: 'Every car is detailed and inspected before it is handed over.' },
 	{ icon: ReceiptText, title: 'Prices up front', text: 'The daily price in tenge is the price. Weekly rentals cost 10% less per day.' },
 	{ icon: MapPin, title: 'Pickup in the city', text: 'Collect and return the car in Almaty, every day from 9:00 to 21:00.' },
 ];
@@ -18,7 +18,7 @@ const reasons = [
 		<div>
 			<h2 id="why-heading" class="display-lg">Why GetCar</h2>
 			<p class="mt-5 max-w-lg text-muted-foreground">
-				A small fleet in one city, so every car is one we know well.
+				Twelve exceptional cars in one city, each one kept like our own.
 			</p>
 			<ul class="mt-12 grid gap-8 sm:grid-cols-3">
 				{
@@ -32,7 +32,7 @@ const reasons = [
 				}
 			</ul>
 		</div>
-		<div class="aspect-[4/3] overflow-hidden rounded-sm bg-paper">
+		<div class="aspect-[4/3] overflow-hidden rounded-2xl border bg-raised">
 			{
 				image ? (
 					<img src={image} alt="A GetCar staff member handing car keys to a customer in Almaty" loading="lazy" class="size-full object-cover" />

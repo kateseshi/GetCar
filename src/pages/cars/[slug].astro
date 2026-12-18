@@ -46,7 +46,7 @@ const related = cars
 		</a>
 
 		<div class="mt-8 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
-			<div class="aspect-[8/5] overflow-hidden rounded-sm bg-paper">
+			<div class="aspect-[8/5] overflow-hidden rounded-2xl border bg-raised">
 				<img src={car.exterior} alt={`${car.name}, ${car.subtitle}`} width="800" height="500" class="size-full object-cover" />
 			</div>
 
@@ -74,9 +74,9 @@ const related = cars
 				<div class="grid grid-cols-2 gap-4">
 					{
 						rates.map(({ label, rate }) => (
-							<div class="rounded-sm border p-4">
+							<div class="rounded-2xl border bg-surface p-4">
 								<p class="text-sm text-muted-foreground">{label}</p>
-								<p class="mt-1 font-wide text-2xl font-semibold tabular-nums">{formatPrice(rate.daily)}</p>
+								<p class="mt-1 text-2xl font-semibold tabular-nums">{formatPrice(rate.daily)}</p>
 								<p class="text-xs text-muted-foreground">{rate.label}</p>
 							</div>
 						))
@@ -88,7 +88,7 @@ const related = cars
 						type="button"
 						disabled
 						aria-describedby="reserve-note"
-						class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-ink text-sm font-semibold text-paper opacity-50"
+						class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gold-sheen text-sm font-semibold opacity-50"
 					>
 						<CalendarCheck aria-hidden className="size-4" />
 						Reserve online
@@ -107,7 +107,7 @@ const related = cars
 
 	{
 		related.length > 0 && (
-			<section aria-labelledby="related-heading" class="bg-paper py-16 sm:py-20">
+			<section aria-labelledby="related-heading" class="bg-surface py-16 sm:py-20">
 				<div class="container-page">
 					<h2 id="related-heading" class="display-md">More {car.category === 'SUV' ? 'SUVs' : `${car.category.toLowerCase()} cars`}</h2>
 					<ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

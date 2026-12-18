@@ -13,7 +13,7 @@ const { title, heading, intro, description } = Astro.props;
 ---
 
 <BaseLayout title={title} description={description ?? intro}>
-	<div class="bg-paper">
+	<div class="bg-surface">
 		<div class="container-page space-y-4 py-14 sm:py-20">
 			<h1 class="display-xl">{heading}</h1>
 			{intro && <p class="max-w-xl text-lg text-muted-foreground">{intro}</p>}

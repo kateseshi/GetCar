@@ -1,10 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Car photo coming soon">
-  <rect width="800" height="500" fill="#f4f4f5"/>
-  <g fill="none" stroke="#a1a1aa" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" transform="translate(220 150)">
-    <path d="M40 150h-20a10 10 0 0 1-10-10v-40c0-20 12-34 30-38l60-12 50-40c8-6 18-10 28-10h96c12 0 22 6 30 14l48 48 40 8c16 4 28 16 28 32v38a10 10 0 0 1-10 10h-20"/>
-    <circle cx="90" cy="150" r="34"/>
-    <circle cx="270" cy="150" r="34"/>
-    <path d="M124 150h112"/>
+  <defs>
+    <radialGradient id="g" cx="50%" cy="78%" r="55%">
+      <stop offset="0" stop-color="#3a3122"/>
+      <stop offset="1" stop-color="#14120f"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#g)"/>
+  <ellipse cx="400" cy="372" rx="230" ry="16" fill="#d1ad66" opacity="0.12"/>
+  <g fill="none" stroke="#d1ad66" stroke-opacity="0.75" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(160 200)">
+    <path d="M10 150c0-14 8-22 22-25l78-14c30-24 70-46 128-50 60-4 118 6 168 34l70 10c40 6 66 18 76 34 4 6 4 11 2 15H10z" transform="scale(0.75)"/>
+    <circle cx="97" cy="114" r="22"/>
+    <circle cx="352" cy="114" r="22"/>
   </g>
-  <text x="400" y="420" text-anchor="middle" font-family="system-ui, sans-serif" font-size="28" fill="#71717a">Photo coming soon</text>
+  <text x="400" y="440" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="26" fill="#a59e90">Photo coming soon</text>
 </svg>

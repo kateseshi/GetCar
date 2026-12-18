@@ -10,7 +10,7 @@ import WhyGetCar from '@/components/home/WhyGetCar.astro';
 import { cars, getCarBySlug, type Car } from '@/data/cars';
 import { withPhoto } from '@/lib/images';
 
-const featured = ['polestar-2', 'toyota-yaris-cross', 'range-rover-velar']
+const featured = ['rolls-royce-cullinan', 'porsche-911-turbo-s', 'lamborghini-urus']
 	.map((slug) => getCarBySlug(slug))
 	.filter((car): car is Car => Boolean(car))
 	.map(withPhoto);
@@ -23,13 +23,13 @@ const calculatorCars = cars.map(({ slug, name, price }) => ({ slug, name, price 
 
 	<CategoryTiles />
 
-	<section aria-labelledby="featured-heading" class="bg-paper py-20 sm:py-24">
+	<section aria-labelledby="featured-heading" class="bg-surface py-20 sm:py-24">
 		<div class="container-page">
 			<div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
 				<h2 id="featured-heading" class="display-lg">Featured cars</h2>
 				<a
 					href="/cars/"
-					class="inline-flex h-11 items-center justify-center self-start rounded-sm border border-ink px-5 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:self-auto"
+					class="inline-flex h-11 items-center justify-center self-start rounded-full border border-gold/50 px-5 text-sm font-semibold text-gold transition-colors hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:self-auto"
 				>
 					See all {cars.length} cars
 				</a>
@@ -50,7 +50,7 @@ const calculatorCars = cars.map(({ slug, name, price }) => ({ slug, name, price 
 
 	<MountainBanner />
 
-	<section aria-labelledby="price-heading" class="bg-paper py-20 sm:py-24">
+	<section aria-labelledby="price-heading" class="bg-surface py-20 sm:py-24">
 		<div class="container-page grid gap-12 lg:grid-cols-[1fr_1.6fr] lg:items-start">
 			<div class="space-y-5">
 				<h2 id="price-heading" class="display-lg">How much will you pay?</h2>
@@ -58,7 +58,7 @@ const calculatorCars = cars.map(({ slug, name, price }) => ({ slug, name, price 
 					Choose a car and a rental length. A 7-day rental costs 10% less per day, rounded to the nearest 100&nbsp;₸.
 				</p>
 			</div>
-			<RateCalculator client:visible cars={calculatorCars} initialSlug="polestar-2" />
+			<RateCalculator client:visible cars={calculatorCars} initialSlug="porsche-911-turbo-s" />
 		</div>
 	</section>
 

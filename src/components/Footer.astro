@@ -9,7 +9,7 @@ const year = new Date().getFullYear();
 
 const columns = [
 	{
-		title: 'Cars',
+		title: 'Fleet',
 		links: [
 			{ href: '/cars/', label: 'All cars' },
 			...CAR_CATEGORIES.map((category) => ({
@@ -29,13 +29,13 @@ const columns = [
 ];
 ---
 
-<footer class="bg-ink text-paper">
+<footer class="border-t bg-void">
 	<div class="container-page py-16 sm:py-20">
-		<div class="flex flex-col gap-8 border-b border-white/10 pb-12 md:flex-row md:items-end md:justify-between">
-			<p class="display-lg max-w-xl">Pick a car for your next trip</p>
+		<div class="flex flex-col gap-8 border-b pb-12 md:flex-row md:items-end md:justify-between">
+			<p class="display-lg max-w-xl">Your next drive is <span class="text-gold-sheen italic">waiting</span></p>
 			<a
 				href="/cars/"
-				class="inline-flex h-12 shrink-0 items-center justify-center self-start rounded-sm bg-paper px-6 text-sm font-semibold text-ink transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper md:self-auto"
+				class="bg-gold-sheen inline-flex h-12 shrink-0 items-center justify-center self-start rounded-full px-7 text-sm font-semibold transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold md:self-auto"
 			>
 				Browse the cars
 			</a>
@@ -43,8 +43,8 @@ const columns = [
 
 		<div class="grid gap-10 pt-12 sm:grid-cols-2 lg:grid-cols-4">
 			<div class="space-y-3">
-				<p class="font-wide text-lg font-semibold uppercase">GetCar</p>
-				<p class="max-w-xs text-sm text-steel">Short-term car rental in Almaty, by the day or by the week.</p>
+				<p class="font-display text-3xl text-gold italic">GetCar</p>
+				<p class="max-w-xs text-sm text-mist">Luxury car rental in Almaty, by the day or by the week.</p>
 			</div>
 
 			{
@@ -54,7 +54,7 @@ const columns = [
 						<ul class="mt-4 space-y-2.5 text-sm">
 							{column.links.map((link) => (
 								<li>
-									<a href={link.href} class="text-steel hover:text-paper">
+									<a href={link.href} class="text-mist transition-colors hover:text-cream">
 										{link.label}
 									</a>
 								</li>
@@ -66,17 +66,17 @@ const columns = [
 
 			<div>
 				<p class="text-sm font-semibold">Contact</p>
-				<address class="mt-4 space-y-2.5 text-sm not-italic text-steel">
-					<a href="mailto:hello@getcar.kz" class="block text-paper underline-offset-4 hover:underline">hello@getcar.kz</a>
+				<address class="mt-4 space-y-2.5 text-sm not-italic text-mist">
+					<a href="mailto:hello@getcar.kz" class="block text-gold underline-offset-4 hover:underline">hello@getcar.kz</a>
 					<p>Almaty, Kazakhstan</p>
 					<p>Every day, 9:00–21:00</p>
 				</address>
 			</div>
 		</div>
 
-		<div class="mt-16 flex flex-col gap-4 border-t border-white/10 pt-6 text-xs text-steel sm:flex-row sm:items-center sm:justify-between">
+		<div class="mt-16 flex flex-col gap-4 border-t pt-6 text-xs text-mist sm:flex-row sm:items-center sm:justify-between">
 			<p>© {year} GetCar. A university project: prices are illustrative and online booking is not available.</p>
-			<a href="#top" class="text-paper underline-offset-4 hover:underline">Back to top</a>
+			<a href="#top" class="text-cream underline-offset-4 hover:underline">Back to top</a>
 		</div>
 	</div>
 </footer>
