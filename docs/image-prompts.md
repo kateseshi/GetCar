@@ -5,7 +5,7 @@ The site looks for each file below at build time (`src/lib/images.ts`). Until a 
 **Style for every image** (append to each prompt):
 > Photorealistic, dark luxury showroom mood, warm golden spotlights from above, near-black background (#0B0A08), polished dark floor with soft reflections, no text, no logos on screens or walls, no readable licence plates.
 
-**Model:** Nano Banana 3 (supports transparent PNG) or GPT Image 2.6 in Higgsfield. The connector in this session is read-only, so generate in Higgsfield. A free account has 10 credits, so start with the first row; it changes the home page the most.
+**Model:** Nano Banana 3 (supports transparent PNG) or GPT Image 2.6 in Higgsfield. A free account has 10 credits, so start with the first row; it changes the home page the most.
 
 AI images of real models often get grilles, badges and proportions wrong. For the 12 car photos, licensed stock photos or manufacturer press images are safer for a public site.
 
