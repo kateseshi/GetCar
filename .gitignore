@@ -1,0 +1,12 @@
+﻿node_modules/
+dist/
+.astro/
+coverage/
+reports/tmp/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+~$*.docx
+.idea/
