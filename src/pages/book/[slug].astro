@@ -1,0 +1,70 @@
+---
+/**
+ * /book/{slug}/ — pick dates and book a car. Signed-in users only; others go
+ * to sign in and come back here.
+ */
+import { actions } from 'astro:actions';
+import { ArrowLeft } from 'lucide-react';
+
+import BookingForm from '@/components/BookingForm';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatPrice, getCarBySlug } from '@/data/cars';
+import { addDays, todayInAlmaty } from '@/lib/booking';
+import { withPhoto } from '@/lib/images';
+import { formError } from '@/lib/server/forms';
+import { bookedRanges } from '@/lib/server/reservations';
+import { rateStrategies } from '@/lib/rateStrategies';
+
+export const prerender = false;
+
+const found = getCarBySlug(Astro.params.slug ?? '');
+if (!found) return Astro.rewrite('/404');
+
+if (!Astro.locals.user) {
+	return Astro.redirect(`/login/?next=${encodeURIComponent(`/book/${found.slug}/`)}`);
+}
+
+const result = Astro.getActionResult(actions.book);
+if (result && !result.error) return Astro.redirect(`/account/?booked=${result.data.id}#bookings`);
+
+const car = withPhoto(found);
+const today = todayInAlmaty();
+const form = await Astro.request.clone().formData().catch(() => null);
+const initialStart = (form?.get('start') as string | null) ?? addDays(today, 1);
+const initialEnd = (form?.get('end') as string | null) ?? addDays(initialStart, 3);
+---
+
+<BaseLayout title={`Book the ${car.name} — GetCar`} description={`Choose dates and book the ${car.name} in Almaty.`}>
+	<div class="container-page py-10 sm:py-14">
+		<a href={`/cars/${car.slug}/`} class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+			<ArrowLeft aria-hidden className="size-4" />
+			Back to the {car.name}
+		</a>
+
+		<div class="mt-8 grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+			<div class="space-y-5">
+				<div class="aspect-[8/5] overflow-hidden rounded-2xl border bg-raised">
+					<img src={car.exterior} alt={`${car.name}, ${car.subtitle}`} class="size-full object-cover" />
+				</div>
+				<div>
+					<p class="text-sm text-muted-foreground">{car.category} · {car.subtitle}</p>
+					<h1 class="display-lg mt-1">Book the {car.name}</h1>
+					<p class="mt-3 text-muted-foreground">
+						{formatPrice(car.price)} a day, or {formatPrice(rateStrategies.week(car.price).daily)} a day for 7 days or more.
+					</p>
+				</div>
+			</div>
+
+			<BookingForm
+				client:load
+				car={{ slug: car.slug, name: car.name, price: car.price }}
+				action={String(actions.book)}
+				today={today}
+				booked={bookedRanges(car.slug, today)}
+				initialStart={initialStart}
+				initialEnd={initialEnd}
+				serverError={formError(result?.error)}
+			/>
+		</div>
+	</div>
+</BaseLayout>

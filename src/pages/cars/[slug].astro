@@ -1,9 +1,10 @@
 ---
 /**
  * Car detail page /cars/{slug}/ (FR-09). Built statically for every car.
- * Shows both rate strategies side by side and the disabled reservation (FR-12).
+ * Shows both rate strategies side by side and links to booking (/book/{slug}/).
  */
 import { ArrowLeft, CalendarCheck, Cog, Fuel, Info, Route, Users, Zap } from 'lucide-react';
+
 
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { VehicleCard } from '@/components/createVehicleCard';
@@ -84,21 +85,17 @@ const related = cars
 				</div>
 
 				<div class="space-y-2">
-					<button
-						type="button"
-						disabled
+					<a
+						href={`/book/${car.slug}/`}
 						aria-describedby="reserve-note"
-						class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gold-sheen text-sm font-semibold opacity-50"
+						class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gold-sheen text-sm font-semibold transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
 					>
 						<CalendarCheck aria-hidden className="size-4" />
-						Reserve online
-					</button>
+						Book this car
+					</a>
 					<p id="reserve-note" class="flex items-start gap-2 text-sm text-muted-foreground">
 						<Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-						<span>
-							Online booking and payment are not available yet. To rent this car, email
-							<a href={`mailto:hello@getcar.kz?subject=${encodeURIComponent(car.name)}`} class="text-foreground underline underline-offset-4">hello@getcar.kz</a>.
-						</span>
+						<span>Choose your dates and confirm. You pay at pickup in Almaty; nothing is charged online.</span>
 					</p>
 				</div>
 			</div>

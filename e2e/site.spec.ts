@@ -19,8 +19,31 @@ test('home page: hero, photos and no horizontal scroll', async ({ page }, info) 
 	const widths = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
 	expect(widths[0]).toBeLessThanOrEqual(widths[1]);
 
+	// The hero intro plays once (about 4 s); photograph the finished scene.
+	await page.waitForFunction(() => document.documentElement.classList.contains('hero-intro'));
+	await page.waitForTimeout(4300);
+	const opacity = await page.locator('.hero form[role=search]').evaluate((form) => getComputedStyle(form.parentElement!).opacity);
+	expect(opacity).toBe('1');
+
 	await page.screenshot({ path: shot('home', info.project.name), quality: 80 });
 	expect(errors).toEqual([]);
+});
+
+test('hero skips the intro for visitors who prefer reduced motion', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/');
+	// Everything is in its final place at once: nothing hidden, nothing moving.
+	const state = await page.evaluate(() => ({
+		classes: document.documentElement.className,
+		hidden: [...document.querySelectorAll('[data-intro=header], .hero .intro-item, .hero .search-wrap, .hero .car-intro, .hero .car-sharp')].filter(
+			(el) => getComputedStyle(el).opacity !== '1' && getComputedStyle(el).display !== 'none',
+		).length,
+		running: document.getAnimations().length,
+	}));
+	expect(state.classes).not.toContain('hero-pending');
+	expect(state.classes).not.toContain('hero-intro');
+	expect(state.hidden).toBe(0);
+	expect(state.running).toBe(0);
 });
 
 test('search bar opens the catalog pre-filtered', async ({ page }) => {
@@ -39,6 +62,7 @@ test('catalog: filter, search, empty state and Clear filters', async ({ page }, 
 	const errors = watchErrors(page);
 	await page.goto('/cars/');
 	await expect(page.getByRole('article')).toHaveCount(12);
+	await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
 
 	await page.getByRole('radio', { name: 'Sports' }).click();
 	await expect(page.getByRole('article')).toHaveCount(3);
@@ -48,7 +72,7 @@ test('catalog: filter, search, empty state and Clear filters', async ({ page }, 
 	await page.getByRole('button', { name: 'Clear filters' }).click();
 	await expect(page.getByRole('article')).toHaveCount(12);
 
-	await expect(page.getByRole('button', { name: 'Reserve online' })).toBeDisabled();
+	await expect(page.getByText('Open a car to book it online. You pay at pickup.')).toBeVisible();
 	await page.screenshot({ path: shot('catalog', info.project.name), quality: 80 });
 	expect(errors).toEqual([]);
 });

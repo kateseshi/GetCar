@@ -1,0 +1,57 @@
+---
+/** /account/notifications/ — the user's notifications. Opening the page marks them read. */
+import { Bell } from 'lucide-react';
+
+import PageLayout from '@/layouts/PageLayout.astro';
+import { markAllRead, listNotifications } from '@/lib/server/notifications';
+
+export const prerender = false;
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/login/?next=%2Faccount%2Fnotifications%2F');
+
+const notifications = listNotifications(user.id);
+// Shown as unread this time; read from the next visit on.
+markAllRead(user.id);
+
+const when = (iso: string) =>
+	new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Almaty' }).format(new Date(iso));
+---
+
+<PageLayout title="Notifications — GetCar" heading="Notifications" intro="Booking confirmations, cancellations and account changes.">
+	{
+		notifications.length === 0 ? (
+			<p class="text-muted-foreground">No notifications yet.</p>
+		) : (
+			<ul class="max-w-3xl divide-y border-y">
+				{notifications.map((item) => (
+					<li class="flex gap-4 py-5">
+						<span
+							class:list={[
+								'mt-1 flex size-9 shrink-0 items-center justify-center rounded-full border',
+								item.read ? 'text-muted-foreground' : 'border-gold/60 text-gold',
+							]}
+						>
+							<Bell aria-hidden className="size-4" />
+						</span>
+						<div class="min-w-0 flex-1 space-y-1">
+							<p class="flex flex-wrap items-center gap-2 font-semibold">
+								{item.title}
+								{!item.read && <span class="rounded-full bg-gold px-2 py-0.5 text-[11px] font-semibold text-[#17130b]">New</span>}
+							</p>
+							<p class="text-sm text-muted-foreground">{item.body}</p>
+							<p class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+								<time datetime={item.createdAt}>{when(item.createdAt)}</time>
+								{item.link && (
+									<a href={item.link} class="text-gold underline underline-offset-4 hover:no-underline">
+										View
+									</a>
+								)}
+							</p>
+						</div>
+					</li>
+				))}
+			</ul>
+		)
+	}
+</PageLayout>

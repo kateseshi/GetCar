@@ -1,42 +1,78 @@
 ---
 /**
- * Home hero, luxury showroom (spec §6.1): spotlights from the top corners,
- * a serif headline, two actions, the car lineup on a lit floor, and a search
- * panel that opens the catalog filtered (/cars/?category=…&trip=…&q=…).
- * The panel is a plain GET form, so it works before any JavaScript loads.
- * It filters the catalog only: online booking is not available (FR-12).
- * Without /images/hero-lineup.png the stage shows a line-drawn car.
+ * Home hero, luxury showroom (spec §6.1), with a one-time load animation:
+ *   0.0–0.8 s  black, then the floor and its sheen fade in
+ *   0.5–1.8 s  two spotlights switch on from the top corners and widen (dust floats in them)
+ *   1.0–3.0 s  the cars drive in from the depth, centre first, sides 0.15 s apart; headlights on
+ *   2.5–4.0 s  header, headline (line by line), subtitle, buttons, then the search panel
+ *   after      the cars float slowly, the spotlights pulse, and the cars follow the mouse a little
+ *
+ * The finished scene is the normal state of every element; the intro only adds
+ * keyframes that start from hidden. So without JavaScript, or with
+ * prefers-reduced-motion, the finished scene shows straight away.
+ * Only transform and opacity are animated: the "blur" of a distant car is a
+ * pre-blurred copy of the image that fades out.
+ *
+ * The cars are five layers cut from one line-up photo (public/images/hero/),
+ * so at rest they line up exactly. The search panel is a plain GET form that
+ * opens the catalog filtered (/cars/?category=…&trip=…&q=…).
+ * A standalone copy of this hero lives in hero-animation/hero-animation.html.
  */
 import { Search } from 'lucide-react';
 
 import { CAR_CATEGORIES, cars } from '@/data/cars';
-import { SITE_IMAGES, imageIfExists } from '@/lib/images';
 import { TRIP_OPTIONS } from '@/lib/rateStrategies';
 
-const lineup = imageIfExists(SITE_IMAGES.heroLineup);
+/**
+ * Car layers, measured on the 2000 × 537 line-up photo.
+ * x / y / w: position and width in % of the line-up; ground: tyre line as a
+ * fraction of the layer's height; lights: headlight spots in % of the layer.
+ * outer: hidden on phones, where the middle three fill the width.
+ */
+const CARS = [
+	{ file: 'car-1-left', x: 0, y: 0, w: 25, ground: 0.432, delay: 1.3, depth: 0.45, z: 1, outer: true, lights: [[18.4, 22], [57, 22.7]] },
+	{ file: 'car-2-left-center', x: 18.25, y: 3.91, w: 23.25, ground: 0.467, delay: 1.15, depth: 0.7, z: 2, outer: false, lights: [[5.8, 26], [61.3, 26.6]] },
+	{ file: 'car-3-center', x: 39.5, y: 5.77, w: 21, ground: 0.524, delay: 1, depth: 1, z: 3, outer: false, lights: [[13.1, 27.9], [87.4, 27.9]] },
+	{ file: 'car-4-right-center', x: 58.5, y: 0, w: 23.75, ground: 0.499, delay: 1.15, depth: 0.7, z: 2, outer: false, lights: [[40.4, 27], [90.5, 27]] },
+	{ file: 'car-5-right', x: 76.45, y: 0.93, w: 23.55, ground: 0.408, delay: 1.3, depth: 0.45, z: 1, outer: true, lights: [[36.9, 20.1], [79.8, 20.1]] },
+] as const;
+
 const fieldClass =
 	'h-11 w-full rounded-lg border border-white/10 bg-white/[0.06] px-3 text-sm text-cream outline-none transition-colors focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold/40';
 ---
 
-<section class="relative isolate">
-	<div class="relative overflow-hidden rounded-b-[2rem] border-b border-white/[0.07] bg-[radial-gradient(120%_80%_at_50%_0%,#1d1a13_0%,#0f0d0a_55%,#16130e_100%)] sm:rounded-b-[3rem]">
-		<!-- Spotlights -->
+<script is:inline>
+	// Before the hero is painted: start from black, unless the visitor prefers less motion.
+	if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('hero-pending');
+</script>
+
+<section class="hero relative isolate">
+	<div class="hero-panel relative rounded-b-[2rem] border-b border-white/[0.07] sm:rounded-b-[3rem]">
+		<!-- Spotlights from the top corners (decorative) -->
 		<div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-0">
-			<div class="spot absolute -top-40 -left-72 h-[48rem] w-[30rem] origin-top -rotate-[28deg] sm:-left-56 lg:-left-28"></div>
-			<div class="spot absolute -top-40 -right-72 h-[48rem] w-[30rem] origin-top rotate-[28deg] sm:-right-56 lg:-right-28"></div>
-			<div class="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(50%_60%_at_50%_100%,rgba(209,173,102,0.22),transparent_70%)]"></div>
-			<div class="dust absolute inset-0 opacity-50"></div>
+			{
+				(['left', 'right'] as const).map((side) => (
+					<div class={`spot spot-${side}`}>
+						<div class="spot-parallax" data-depth="-0.35">
+							<div class="spot-beam">
+								<div class="dust" />
+							</div>
+							<div class="spot-lamp" />
+						</div>
+					</div>
+				))
+			}
 		</div>
 
-		<div class="relative container-page flex flex-col items-center pt-32 text-center sm:pt-40">
-			<h1 class="display-xl max-w-4xl">
-				Almaty’s finest cars,
-				<span class="text-gold-sheen block italic">ready when you are</span>
+		<div class="relative container-page flex flex-col items-center pt-28 text-center sm:pt-36">
+			<h1 class="display-xl max-w-4xl text-balance">
+				<span class="intro-item block" style="--t: 2.7s">Almaty’s finest cars,</span>
+				<span class="intro-item text-gold-sheen block pb-[0.08em] italic" style="--t: 2.85s">ready when you are</span>
 			</h1>
-			<p class="mt-6 max-w-xl text-base text-mist sm:text-lg">
+			<p class="intro-item mt-6 max-w-xl text-base text-mist sm:text-lg" style="--t: 3.05s">
 				Rolls-Royce, Ferrari, Lamborghini and {cars.length - 3} more. Daily rates in tenge, 100&nbsp;km included every day, 10% off for a full week.
 			</p>
-			<div class="mt-9 flex flex-wrap justify-center gap-3">
+			<div class="intro-item mt-9 flex flex-wrap justify-center gap-3" style="--t: 3.2s">
 				<a
 					href="/cars/"
 					class="bg-gold-sheen inline-flex h-12 items-center rounded-full px-7 text-sm font-semibold shadow-[0_8px_30px_-8px_rgba(209,173,102,0.6)] transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
@@ -50,50 +86,42 @@ const fieldClass =
 					See weekly rates
 				</a>
 			</div>
+		</div>
 
-			<!-- Stage -->
-			<div class="relative mt-10 w-full max-w-5xl pb-28 sm:mt-6 sm:pb-24">
-				<div aria-hidden="true" class="absolute inset-x-[8%] bottom-16 h-24 rounded-[50%] bg-[radial-gradient(closest-side,rgba(236,211,147,0.35),rgba(209,173,102,0.08)_60%,transparent)] blur-md sm:bottom-14"></div>
+		<!-- Stage: floor, cars and their reflections -->
+		<div class="stage relative mx-auto mt-6 sm:mt-8" role="img" aria-label="GetCar luxury cars lined up in a lit showroom">
+			<div class="lineup">
+				<div class="floor"></div>
 				{
-					lineup ? (
-						<img
-							src={lineup}
-							alt="GetCar luxury cars lined up in a lit showroom"
-							width="1600"
-							height="560"
-							fetchpriority="high"
-							decoding="async"
-							class="relative mx-auto w-full object-contain"
-						/>
-					) : (
-						<svg
-							viewBox="0 0 640 200"
-							class="relative mx-auto w-full max-w-3xl text-gold/70"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							role="img"
-							aria-label="Outline of a sports car on the showroom floor"
+					CARS.map((car) => (
+						<div
+							class:list={['car', car.outer && 'car-outer']}
+							style={`--x:${car.x}%;--y:${car.y}%;--w:${car.w}%;--ground:${car.ground};--delay:${car.delay}s;--z:${car.z}`}
+							data-depth={car.depth}
 						>
-							<path d="M40 150c0-14 8-22 22-25l78-14c30-24 70-46 128-50 60-4 118 6 168 34l70 10c40 6 66 18 76 34 4 6 4 11 2 15H40z" />
-							<path d="M190 112c40-28 80-40 130-40 40 0 74 8 102 26l-10 14H190z" />
-							<path d="M320 72v40M120 132h60M480 128h70" opacity="0.6" />
-							<circle cx="160" cy="152" r="30" />
-							<circle cx="160" cy="152" r="17" opacity="0.6" />
-							<circle cx="500" cy="152" r="30" />
-							<circle cx="500" cy="152" r="17" opacity="0.6" />
-							<path d="M80 186h480" stroke-width="1" opacity="0.35" />
-						</svg>
-					)
+							<div class="car-parallax">
+								<div class="car-intro">
+									<div class="reflection">
+										<img src={`/images/hero/${car.file}.webp`} alt="" decoding="async" />
+									</div>
+									<div class="car-float">
+										<img class="car-img car-img-blur" src={`/images/hero/${car.file}.webp`} alt="" decoding="async" />
+										<img class="car-img car-sharp" src={`/images/hero/${car.file}.webp`} alt="" fetchpriority="high" decoding="async" />
+										{car.lights.map(([hx, hy]) => (
+											<span class="headlight" style={`--hx:${hx}%;--hy:${hy}%`} />
+										))}
+									</div>
+								</div>
+							</div>
+						</div>
+					))
 				}
 			</div>
 		</div>
 	</div>
 
-	<!-- Search panel: overlaps the bottom edge of the hero -->
-	<div class="container-page relative z-10 -mt-16 sm:-mt-12">
+	<!-- Search panel: overlaps the faded reflection and the hero's bottom edge, rises in last -->
+	<div class="search-wrap container-page relative z-10 -mt-14 sm:-mt-40">
 		<form
 			action="/cars/"
 			method="get"
@@ -131,21 +159,450 @@ const fieldClass =
 	</div>
 </section>
 
-<style>
-	.spot {
-		background: radial-gradient(ellipse 50% 100% at 50% 0%, rgba(240, 234, 186, 0.8) 0%, rgba(214, 186, 120, 0.3) 40%, transparent 78%);
-		filter: blur(26px);
-		mix-blend-mode: screen;
+<script>
+	/**
+	 * Starts the intro once the car images are decoded, adds dust to the
+	 * spotlights, and runs the mouse parallax after the intro.
+	 */
+	const root = document.documentElement;
+	const hero = document.querySelector<HTMLElement>('.hero');
+	const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	function addDust() {
+		const count = innerWidth < 640 ? 10 : 24;
+		document.querySelectorAll<HTMLElement>('.hero .dust').forEach((layer) => {
+			for (let i = 0; i < count; i++) {
+				const speck = document.createElement('i');
+				const depth = 0.08 + Math.random() * 0.75; // distance down the beam
+				speck.style.left = `${50 + (Math.random() * 2 - 1) * depth * 30}%`; // the cone widens downwards
+				speck.style.top = `${depth * 100}%`;
+				speck.style.setProperty('--s', `${1 + Math.random() * 1.8}px`);
+				speck.style.setProperty('--o', (0.25 + Math.random() * 0.55).toFixed(2));
+				speck.style.setProperty('--d', `${9 + Math.random() * 10}s`);
+				speck.style.setProperty('--delay', `${-Math.random() * 18}s`);
+				speck.style.setProperty('--dx', `${(Math.random() * 2 - 1) * 30}px`);
+				speck.style.setProperty('--dy', `${-20 - Math.random() * 50}px`);
+				layer.appendChild(speck);
+			}
+		});
 	}
-	.dust {
-		background-image:
-			radial-gradient(1px 1px at 12% 18%, rgba(244, 238, 227, 0.7), transparent),
-			radial-gradient(1px 1px at 22% 34%, rgba(244, 238, 227, 0.5), transparent),
-			radial-gradient(1px 1px at 9% 42%, rgba(244, 238, 227, 0.4), transparent),
-			radial-gradient(1px 1px at 84% 16%, rgba(244, 238, 227, 0.7), transparent),
-			radial-gradient(1px 1px at 91% 30%, rgba(244, 238, 227, 0.5), transparent),
-			radial-gradient(1px 1px at 78% 40%, rgba(244, 238, 227, 0.4), transparent),
-			radial-gradient(1.5px 1.5px at 16% 26%, rgba(236, 211, 147, 0.6), transparent),
-			radial-gradient(1.5px 1.5px at 87% 24%, rgba(236, 211, 147, 0.6), transparent);
+
+	function startParallax() {
+		if (!hero || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+		const layers = [
+			...[...hero.querySelectorAll<HTMLElement>('.car')].map((car) => ({
+				el: car.querySelector<HTMLElement>('.car-parallax'),
+				depth: Number(car.dataset.depth) || 0.5,
+			})),
+			...[...hero.querySelectorAll<HTMLElement>('.spot-parallax')].map((el) => ({ el, depth: Number(el.dataset.depth) })),
+		];
+		const target = { x: 0, y: 0 };
+		const current = { x: 0, y: 0 };
+		let frame = 0;
+
+		const render = () => {
+			current.x += (target.x - current.x) * 0.06; // ease towards the mouse
+			current.y += (target.y - current.y) * 0.06;
+			for (const { el, depth } of layers) {
+				if (el) el.style.transform = `translate3d(${(current.x * 14 * depth).toFixed(2)}px, ${(current.y * 6 * depth).toFixed(2)}px, 0)`;
+			}
+			const settled = Math.abs(target.x - current.x) < 0.001 && Math.abs(target.y - current.y) < 0.001;
+			frame = settled ? 0 : requestAnimationFrame(render);
+		};
+		const kick = () => {
+			if (!frame) frame = requestAnimationFrame(render);
+		};
+		hero.addEventListener('pointermove', (event) => {
+			target.x = (event.clientX / innerWidth) * 2 - 1;
+			target.y = (event.clientY / innerHeight) * 2 - 1;
+			kick();
+		});
+		hero.addEventListener('pointerleave', () => {
+			target.x = 0;
+			target.y = 0;
+			kick();
+		});
+	}
+
+	if (hero && !reduceMotion) {
+		addDust();
+		const images = [...hero.querySelectorAll<HTMLImageElement>('.car-sharp')];
+		const decoded = Promise.all(images.map((img) => img.decode().catch(() => undefined)));
+		const timeout = new Promise((resolve) => setTimeout(resolve, 2500));
+		Promise.race([decoded, timeout]).then(() =>
+			requestAnimationFrame(() => {
+				root.classList.add('hero-intro');
+				root.classList.remove('hero-pending');
+				setTimeout(startParallax, 4000);
+			}),
+		);
+	} else {
+		root.classList.remove('hero-pending');
+	}
+</script>
+
+<style is:global>
+	:root {
+		--ease-lux: cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	/* ---------- Scene ---------- */
+	.hero-panel {
+		overflow: hidden;
+		overflow: clip; /* unlike hidden, clip can't be scrolled sideways by focus */
+		background: radial-gradient(120% 80% at 50% 0%, #1d1a13 0%, #0f0d0a 55%, #16130e 100%);
+		padding-bottom: 4rem;
+	}
+	@media (min-width: 640px) {
+		.hero-panel {
+			padding-bottom: 3.5rem;
+		}
+	}
+
+	.hero .spot {
+		position: absolute;
+		top: -6rem;
+		width: min(46rem, 80vw);
+		height: 130vh;
+		transform-origin: 50% 0;
+	}
+	.hero .spot-left {
+		left: -14rem;
+		transform: rotate(-31deg);
+	}
+	.hero .spot-right {
+		right: -14rem;
+		transform: rotate(31deg);
+	}
+	.hero .spot-parallax {
+		position: absolute;
+		inset: 0;
+		will-change: transform;
+	}
+	.hero .spot-beam {
+		position: absolute;
+		inset: 0;
+		transform-origin: 50% 0;
+		/* A cone pointing down from the lamp: core at 15deg, faded out by 30deg. */
+		background: conic-gradient(
+			from 165deg at 50% 0%,
+			rgba(255, 236, 200, 0) 0deg,
+			rgba(255, 236, 200, 0.07) 6deg,
+			rgba(255, 236, 200, 0.2) 15deg,
+			rgba(255, 236, 200, 0.07) 24deg,
+			rgba(255, 236, 200, 0) 30deg,
+			rgba(255, 236, 200, 0) 360deg
+		);
+		mask-image: linear-gradient(to bottom, #000 5%, rgba(0, 0, 0, 0.5) 55%, transparent 92%);
+		will-change: transform, opacity;
+	}
+	.hero .spot-lamp {
+		position: absolute;
+		left: 50%;
+		top: 0;
+		width: 18rem;
+		height: 18rem;
+		margin: -9rem 0 0 -9rem;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgba(255, 236, 200, 0.55), rgba(255, 236, 200, 0.12) 45%, transparent);
+		will-change: opacity;
+	}
+	.hero .dust {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+	}
+	.hero .dust i {
+		position: absolute;
+		width: var(--s);
+		height: var(--s);
+		border-radius: 50%;
+		background: rgba(255, 236, 200, 0.9);
+		box-shadow: 0 0 6px rgba(255, 236, 200, 0.8);
+		opacity: 0;
+		animation: hero-dust var(--d) linear var(--delay) infinite;
+		will-change: transform, opacity;
+	}
+
+	.hero .stage {
+		width: min(1180px, 96vw);
+	}
+	.hero .lineup {
+		position: relative;
+		aspect-ratio: 2000 / 537;
+	}
+	.hero .floor {
+		position: absolute;
+		left: -40%;
+		right: -40%;
+		top: 47%;
+		height: 120%;
+		pointer-events: none;
+		background:
+			radial-gradient(40% 32% at 50% 6%, rgba(236, 211, 147, 0.2), transparent 70%),
+			radial-gradient(60% 55% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 75%),
+			linear-gradient(to bottom, rgba(255, 255, 255, 0.025), transparent 60%);
+		mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+	}
+	.hero .floor::before {
+		content: '';
+		position: absolute;
+		left: 10%;
+		right: 10%;
+		top: 0;
+		height: 1px;
+		background: linear-gradient(90deg, transparent, rgba(236, 211, 147, 0.35), transparent);
+	}
+
+	.hero .car {
+		position: absolute;
+		left: var(--x);
+		top: var(--y);
+		width: var(--w);
+		z-index: var(--z);
+	}
+	.hero .car-parallax,
+	.hero .car-intro,
+	.hero .car-float {
+		position: relative;
+		will-change: transform;
+	}
+	.hero .car-img {
+		display: block;
+		width: 100%;
+		height: auto;
+		user-select: none;
+	}
+	.hero .car-img-blur {
+		position: absolute;
+		inset: 0;
+		filter: blur(8px); /* static: only its opacity animates */
+		opacity: 0;
+	}
+	.hero .car-sharp {
+		position: relative;
+	}
+	.hero .reflection {
+		position: absolute;
+		left: 0;
+		width: 100%;
+		top: calc(var(--ground) * 100%);
+		height: calc(var(--ground) * 100%);
+		overflow: hidden;
+		opacity: 0.32;
+		mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 70%);
+		pointer-events: none;
+	}
+	.hero .reflection img {
+		position: absolute;
+		left: 0;
+		top: -100%;
+		width: 100%;
+		transform: scaleY(-1);
+		transform-origin: 50% calc(var(--ground) * 100%); /* mirror around the tyre line */
+	}
+	.hero .headlight {
+		position: absolute;
+		left: var(--hx);
+		top: var(--hy);
+		width: 22%;
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgba(235, 245, 255, 0.95), rgba(235, 245, 255, 0.35) 30%, transparent 70%);
+		mix-blend-mode: screen;
+		pointer-events: none;
+	}
+
+	/* Phones: the middle three cars fill the width (they span x = 365…1645 of the 2000 px photo). */
+	@media (max-width: 639px) {
+		.hero .car-outer {
+			display: none;
+		}
+		.hero .stage {
+			width: 100vw;
+		}
+		.hero .lineup {
+			width: 156.25%;
+			margin-left: -28.5%;
+		}
+		.hero .spot {
+			width: 90vw;
+		}
+		.hero .spot-left {
+			left: -40vw;
+		}
+		.hero .spot-right {
+			right: -40vw;
+		}
+	}
+
+	/* ---------- Intro ---------- */
+	html.hero-pending
+		:is(
+			[data-intro='header'],
+			.hero .intro-item,
+			.hero .search-wrap,
+			.hero .floor,
+			.hero .spot-beam,
+			.hero .spot-lamp,
+			.hero .car-intro,
+			.hero .headlight
+		) {
+		opacity: 0;
+	}
+
+	.hero-intro .hero .floor {
+		animation: hero-fade 0.5s ease-out 0.3s both;
+	}
+	.hero-intro .hero .spot-beam {
+		animation:
+			hero-beam-on 1.3s var(--ease-lux) 0.5s both,
+			hero-beam-pulse 7s ease-in-out 1.8s infinite;
+	}
+	.hero-intro .hero .spot-lamp {
+		animation:
+			hero-fade 0.5s ease-out 0.5s both,
+			hero-lamp-pulse 7s ease-in-out 1.8s infinite;
+	}
+	.hero-intro .hero .spot-right :is(.spot-beam, .spot-lamp) {
+		animation-delay: 0.62s, 1.92s; /* switches on a beat later */
+	}
+
+	.hero-intro .hero .car-intro {
+		transform-origin: 50% 100%;
+		animation: hero-drive-in 1.7s var(--ease-lux) var(--delay) both;
+	}
+	.hero-intro .hero .car-img-blur {
+		animation: hero-blur-out 1.7s linear var(--delay) both;
+	}
+	.hero-intro .hero .car-sharp {
+		animation: hero-sharpen 1.7s var(--ease-lux) var(--delay) both;
+	}
+	.hero-intro .hero .headlight {
+		animation: hero-headlights 0.6s ease-out calc(var(--delay) + 1.45s) both;
+	}
+	.hero-intro .hero .car-float {
+		animation: hero-float 6s ease-in-out calc(3.2s + var(--delay)) infinite alternate;
+	}
+
+	.hero-intro [data-intro='header'] {
+		animation: hero-rise 0.6s var(--ease-lux) 2.5s both;
+	}
+	.hero-intro .hero .intro-item {
+		animation: hero-rise 0.6s var(--ease-lux) var(--t) both;
+	}
+	.hero-intro .hero .search-wrap {
+		animation: hero-rise-far 0.6s var(--ease-lux) 3.35s both;
+	}
+
+	@keyframes hero-fade {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes hero-rise {
+		from {
+			opacity: 0;
+			transform: translate3d(0, 20px, 0);
+		}
+	}
+	@keyframes hero-rise-far {
+		from {
+			opacity: 0;
+			transform: translate3d(0, 60px, 0);
+		}
+	}
+	@keyframes hero-beam-on {
+		from {
+			opacity: 0;
+			transform: scaleX(0.35) scaleY(0.85);
+		}
+	}
+	@keyframes hero-beam-pulse {
+		50% {
+			opacity: 0.8;
+		}
+	}
+	@keyframes hero-lamp-pulse {
+		50% {
+			opacity: 0.75;
+		}
+	}
+	@keyframes hero-drive-in {
+		from {
+			opacity: 0;
+			transform: translate3d(0, -22%, 0) scale(0.5);
+		}
+		35% {
+			opacity: 1;
+		}
+	}
+	@keyframes hero-blur-out {
+		0% {
+			opacity: 0.9;
+		}
+		55% {
+			opacity: 0.6;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+	@keyframes hero-sharpen {
+		0%,
+		25% {
+			opacity: 0;
+		}
+		85% {
+			opacity: 1;
+		}
+	}
+	@keyframes hero-headlights {
+		0% {
+			opacity: 0;
+		}
+		40% {
+			opacity: 1;
+		}
+		55% {
+			opacity: 0.55;
+		}
+		100% {
+			opacity: 1;
+		}
+	}
+	@keyframes hero-float {
+		to {
+			transform: translate3d(0, -4px, 0);
+		}
+	}
+	@keyframes hero-dust {
+		0% {
+			opacity: 0;
+			transform: translate3d(0, 0, 0);
+		}
+		20% {
+			opacity: var(--o);
+		}
+		80% {
+			opacity: var(--o);
+		}
+		100% {
+			opacity: 0;
+			transform: translate3d(var(--dx), var(--dy), 0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.hero *,
+		.hero *::before,
+		.hero *::after,
+		[data-intro='header'] {
+			animation: none !important;
+		}
+		.hero .dust {
+			display: none;
+		}
 	}
 </style>

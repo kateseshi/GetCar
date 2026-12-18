@@ -97,11 +97,10 @@ describe('ShopBrowser: search and filters', () => {
 		expect(screen.queryAllByRole('article')).toHaveLength(cars.length);
 	});
 
-	it('TC-11: Reserve online is disabled and explains why', () => {
+	it('TC-11: booking is per car; the catalog explains how to book', () => {
 		renderCatalog();
-		const reserve = screen.getByRole('button', { name: 'Reserve online' });
-		expect(reserve).toBeDisabled();
-		expect(reserve).toHaveAccessibleDescription('Online booking and payment are not available yet.');
+		expect(screen.queryByRole('button', { name: /reserve online/i })).not.toBeInTheDocument();
+		expect(screen.getByText('Open a car to book it online. You pay at pickup.')).toBeInTheDocument();
 	});
 });
 

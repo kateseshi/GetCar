@@ -1,0 +1,23 @@
+---
+/** Sign out. Only a POST to the logout action signs out (a link can't do it). */
+import { actions } from 'astro:actions';
+
+import PageLayout from '@/layouts/PageLayout.astro';
+
+export const prerender = false;
+
+const result = Astro.getActionResult(actions.logout);
+if (result && !result.error) return Astro.redirect('/');
+if (!Astro.locals.user) return Astro.redirect('/');
+---
+
+<PageLayout title="Sign out — GetCar" heading="Sign out">
+	<form method="POST" action={actions.logout}>
+		<button
+			type="submit"
+			class="inline-flex h-11 items-center rounded-full border border-gold/50 px-6 text-sm font-semibold text-gold hover:bg-gold/10"
+		>
+			Sign out of GetCar
+		</button>
+	</form>
+</PageLayout>

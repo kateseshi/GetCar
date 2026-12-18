@@ -1,0 +1,40 @@
+---
+/** Sign in. Posts to the login action; on success goes to ?next= (same site only). */
+import { actions } from 'astro:actions';
+
+import Field from '@/components/account/Field.astro';
+import FormMessage from '@/components/account/FormMessage.astro';
+import PageLayout from '@/layouts/PageLayout.astro';
+import { fieldErrors, formError, safeNext, submittedValues } from '@/lib/server/forms';
+
+export const prerender = false;
+
+const next = safeNext(Astro.url.searchParams.get('next'));
+if (Astro.locals.user) return Astro.redirect(next);
+
+const result = Astro.getActionResult(actions.login);
+if (result && !result.error) return Astro.redirect(next);
+
+const errors = fieldErrors(result?.error);
+const values = await submittedValues(Astro.request, ["email"]);
+// Keep ?next= when the form posts back to this page.
+const formAction = `${actions.login}&next=${encodeURIComponent(next)}`;
+const signupHref = `/signup/?next=${encodeURIComponent(next)}`;
+---
+
+<PageLayout title="Sign in — GetCar" heading="Sign in" intro="Sign in to book a car and see your bookings.">
+	<form method="POST" action={formAction} class="max-w-md space-y-5" novalidate>
+		<FormMessage tone="error" message={formError(result?.error)} />
+		<Field name="email" value={values.email} label="Email" type="email" autocomplete="email" required error={errors.email} />
+		<Field name="password" label="Password" type="password" autocomplete="current-password" required error={errors.password} />
+		<button
+			type="submit"
+			class="bg-gold-sheen inline-flex h-12 w-full items-center justify-center rounded-full text-sm font-semibold transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+		>
+			Sign in
+		</button>
+		<p class="text-sm text-muted-foreground">
+			New to GetCar? <a href={signupHref} class="text-gold underline underline-offset-4 hover:no-underline">Create an account</a>
+		</p>
+	</form>
+</PageLayout>

@@ -13,3 +13,4 @@ reports/tmp/
 test-results/
 playwright-report/
 reports/playwright/
+data/

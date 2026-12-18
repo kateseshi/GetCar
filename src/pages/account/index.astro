@@ -1,0 +1,178 @@
+---
+/** /account/ — profile, bookings and password. Signed-in users only. */
+import { actions } from 'astro:actions';
+
+import Field from '@/components/account/Field.astro';
+import FormMessage from '@/components/account/FormMessage.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatPrice } from '@/data/cars';
+import { formatDisplayDate, todayInAlmaty } from '@/lib/booking';
+import { PASSWORD_MIN_LENGTH, getUserById } from '@/lib/server/auth';
+import { fieldErrors, formError } from '@/lib/server/forms';
+import { listReservations } from '@/lib/server/reservations';
+
+export const prerender = false;
+
+const signedIn = Astro.locals.user;
+if (!signedIn) return Astro.redirect('/login/?next=%2Faccount%2F');
+
+const profile = Astro.getActionResult(actions.updateProfile);
+const password = Astro.getActionResult(actions.changePassword);
+const cancel = Astro.getActionResult(actions.cancelBooking);
+
+// Re-read the user so a just-saved profile shows straight away.
+const user = getUserById(signedIn.id) ?? signedIn;
+const bookedId = Number(Astro.url.searchParams.get('booked')) || null;
+
+const today = todayInAlmaty();
+const bookings = listReservations(user.id);
+const upcoming = bookings.filter((booking) => booking.status === 'confirmed' && booking.endDate > today);
+const past = bookings.filter((booking) => !upcoming.includes(booking));
+
+const profileErrors = fieldErrors(profile?.error);
+const passwordErrors = fieldErrors(password?.error);
+const memberSince = formatDisplayDate(user.createdAt.slice(0, 10));
+---
+
+<BaseLayout title="My account — GetCar">
+	<div class="bg-surface">
+		<div class="container-page flex flex-col gap-6 py-12 sm:flex-row sm:items-end sm:justify-between sm:py-16">
+			<div class="space-y-3">
+				<h1 class="display-xl">Hello, {user.name.split(' ')[0]}</h1>
+				<p class="text-muted-foreground">{user.email} · member since {memberSince}</p>
+			</div>
+			<form method="POST" action={`/logout/${actions.logout}`}>
+				<button type="submit" class="inline-flex h-11 items-center rounded-full border border-white/15 px-6 text-sm font-semibold hover:bg-white/5">
+					Sign out
+				</button>
+			</form>
+		</div>
+	</div>
+
+	<div class="container-page space-y-16 py-12 sm:py-16">
+		<section id="bookings" aria-labelledby="bookings-heading" class="scroll-mt-28 space-y-6">
+			<div class="flex flex-wrap items-end justify-between gap-4">
+				<h2 id="bookings-heading" class="display-lg">My bookings</h2>
+				<a href="/cars/" class="inline-flex h-11 items-center rounded-full border border-gold/50 px-5 text-sm font-semibold text-gold hover:bg-gold/10">
+					Book another car
+				</a>
+			</div>
+
+			{bookedId && <FormMessage tone="success" message="Your booking is confirmed. We sent you a notification with the details." />}
+			{cancel && !cancel.error && <FormMessage tone="success" message="The booking is cancelled. Nothing was charged." />}
+			<FormMessage tone="error" message={formError(cancel?.error)} />
+
+			{
+				bookings.length === 0 ? (
+					<div class="rounded-2xl border border-dashed p-10 text-center">
+						<p class="font-medium">No bookings yet</p>
+						<p class="mt-1 text-sm text-muted-foreground">Pick a car and choose your dates to make your first booking.</p>
+						<a href="/cars/" class="bg-gold-sheen mt-5 inline-flex h-11 items-center rounded-full px-6 text-sm font-semibold">
+							Browse the fleet
+						</a>
+					</div>
+				) : (
+					<div class="space-y-8">
+						{[
+							{ title: 'Upcoming', list: upcoming },
+							{ title: 'Past and cancelled', list: past },
+						]
+							.filter((group) => group.list.length > 0)
+							.map((group) => (
+								<div class="space-y-3">
+									<h3 class="text-sm font-semibold text-muted-foreground">{group.title}</h3>
+									<ul class="grid gap-3">
+										{group.list.map((booking) => (
+											<li
+												class:list={[
+													'flex flex-col gap-4 rounded-2xl border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between',
+													booking.id === bookedId && 'border-gold/60',
+												]}
+											>
+												<div class="space-y-1">
+													<p class="flex flex-wrap items-center gap-2 font-semibold">
+														<a href={`/cars/${booking.carSlug}/`} class="hover:text-gold">
+															{booking.carName}
+														</a>
+														<span
+															class:list={[
+																'rounded-full px-2.5 py-0.5 text-xs font-medium',
+																booking.status === 'confirmed' ? 'bg-gold/15 text-gold' : 'bg-white/10 text-muted-foreground',
+															]}
+														>
+															{booking.status === 'confirmed' ? (booking.endDate > today ? 'Confirmed' : 'Completed') : 'Cancelled'}
+														</span>
+													</p>
+													<p class="text-sm text-muted-foreground">
+														{formatDisplayDate(booking.startDate)} → {formatDisplayDate(booking.endDate)} · {booking.days}{' '}
+														{booking.days === 1 ? 'day' : 'days'} · {formatPrice(booking.dailyRate)} a day
+													</p>
+												</div>
+												<div class="flex items-center gap-4 sm:justify-end">
+													<p class="font-display text-2xl text-gold tabular-nums">{formatPrice(booking.total)}</p>
+													{booking.status === 'confirmed' && booking.startDate > today && (
+														<form method="POST" action={actions.cancelBooking}>
+															<input type="hidden" name="id" value={booking.id} />
+															<button
+																type="submit"
+																class="inline-flex h-10 items-center rounded-full border border-white/15 px-4 text-sm hover:border-red-400/60 hover:text-red-200"
+																aria-label={`Cancel the ${booking.carName} booking from ${formatDisplayDate(booking.startDate)}`}
+															>
+																Cancel
+															</button>
+														</form>
+													)}
+												</div>
+											</li>
+										))}
+									</ul>
+								</div>
+							))}
+					</div>
+				)
+			}
+		</section>
+
+		<div class="grid gap-12 lg:grid-cols-2">
+			<section aria-labelledby="profile-heading" class="space-y-5">
+				<h2 id="profile-heading" class="display-md">Profile</h2>
+				<form method="POST" action={actions.updateProfile} class="space-y-5" novalidate>
+					{profile && !profile.error && <FormMessage tone="success" message="Profile saved." />}
+					<FormMessage tone="error" message={formError(profile?.error)} />
+					<Field name="name" label="Full name" autocomplete="name" value={user.name} required error={profileErrors.name} />
+					<Field name="phone" label="Phone" type="tel" autocomplete="tel" value={user.phone} error={profileErrors.phone} />
+					<div class="space-y-1.5">
+						<p class="text-sm font-medium">Email</p>
+						<p class="text-sm text-muted-foreground">{user.email}</p>
+					</div>
+					<button type="submit" class="bg-gold-sheen inline-flex h-11 items-center rounded-full px-6 text-sm font-semibold hover:brightness-110">
+						Save profile
+					</button>
+				</form>
+			</section>
+
+			<section aria-labelledby="password-heading" class="space-y-5">
+				<h2 id="password-heading" class="display-md">Password</h2>
+				<form method="POST" action={actions.changePassword} class="space-y-5" novalidate>
+					{password && !password.error && <FormMessage tone="success" message="Password changed. Other devices were signed out." />}
+					<FormMessage tone="error" message={formError(password?.error)} />
+					<Field name="current" label="Current password" type="password" autocomplete="current-password" required error={passwordErrors.current} />
+					<Field
+						name="next"
+						label="New password"
+						type="password"
+						autocomplete="new-password"
+						minlength={PASSWORD_MIN_LENGTH}
+						required
+						hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+						error={passwordErrors.next}
+					/>
+					<Field name="confirm" label="Repeat new password" type="password" autocomplete="new-password" required error={passwordErrors.confirm} />
+					<button type="submit" class="inline-flex h-11 items-center rounded-full border border-gold/50 px-6 text-sm font-semibold text-gold hover:bg-gold/10">
+						Change password
+					</button>
+				</form>
+			</section>
+		</div>
+	</div>
+</BaseLayout>

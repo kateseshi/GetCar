@@ -1,0 +1,32 @@
+---
+/**
+ * A labelled form input with its error message (WCAG: visible label,
+ * error tied to the field with aria-describedby / aria-invalid).
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'input'> {
+	name: string;
+	label: string;
+	/** First error message for this field, from the action's input error. */
+	error?: string;
+	hint?: string;
+}
+
+const { name, label, error, hint, id = `field-${name}`, class: className, ...rest } = Astro.props;
+const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+---
+
+<div class:list={['space-y-1.5', className]}>
+	<label for={id} class="block text-sm font-medium">{label}</label>
+	<input
+		id={id}
+		name={name}
+		aria-invalid={error ? 'true' : undefined}
+		aria-describedby={describedBy}
+		class="h-11 w-full rounded-lg border border-white/10 bg-white/[0.04] px-3 text-sm text-cream outline-none transition-colors placeholder:text-mist/60 focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold/40 aria-[invalid=true]:border-red-400/70"
+		{...rest}
+	/>
+	{hint && <p id={`${id}-hint`} class="text-xs text-muted-foreground">{hint}</p>}
+	{error && <p id={`${id}-error`} class="text-sm text-red-300">{error}</p>}
+</div>

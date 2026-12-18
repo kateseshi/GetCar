@@ -1,9 +1,15 @@
 ---
+import { Menu, X } from 'lucide-react';
+
+import AccountMenu from '@/components/AccountMenu';
+
 /**
  * Site header (FR-01): a floating pill with the wordmark, Cars, About, FAQ,
  * Contact, and "Browse the fleet". variant="overlay" floats over the home
  * hero; "solid" sits at the top of every other page.
- * No sign-in or booking button: the site has no accounts or online booking.
+ * The account area (sign in / bell / menu) is the AccountMenu island.
+ * On the home page (overlay) it carries data-intro="header", so it rises in
+ * with the hero's load animation (see home/Hero.astro).
  */
 interface Props {
 	variant?: 'overlay' | 'solid';
@@ -23,7 +29,10 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
 const isCurrent = (href: string) => path === href || (href !== '/' && path.startsWith(href));
 ---
 
-<header class:list={['z-30 w-full px-3 pt-3 sm:px-6 sm:pt-5', overlay ? 'absolute inset-x-0 top-0' : 'relative']}>
+<header
+	class:list={['z-30 w-full px-3 pt-3 sm:px-6 sm:pt-5', overlay ? 'absolute inset-x-0 top-0' : 'relative']}
+	data-intro={overlay ? 'header' : undefined}
+>
 	<a
 		href="#main"
 		class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-gold focus:px-4 focus:py-2 focus:text-[#17130b]"
@@ -52,17 +61,20 @@ const isCurrent = (href: string) => path === href || (href !== '/' && path.start
 		</nav>
 
 		<div class="flex items-center gap-2">
+			<AccountMenu client:load />
 			<a
 				href="/cars/"
-				class="hidden h-10 items-center rounded-full border border-gold/60 px-5 text-sm font-semibold text-gold transition-colors hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:inline-flex"
+				class="hidden h-10 items-center rounded-full border border-gold/60 px-5 text-sm font-semibold text-gold transition-colors hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold lg:inline-flex"
 			>
 				Browse the fleet
 			</a>
 
 			<details class="group relative md:hidden">
-				<summary class="flex h-10 cursor-pointer list-none items-center rounded-full border border-white/15 px-4 text-sm font-medium text-cream [&::-webkit-details-marker]:hidden">
-					<span class="group-open:hidden">Menu</span>
-					<span class="hidden group-open:inline">Close</span>
+				<summary class="flex size-10 cursor-pointer list-none items-center justify-center rounded-full border border-white/15 text-cream [&::-webkit-details-marker]:hidden">
+					<Menu aria-hidden className="size-5 group-open:hidden" />
+					<X aria-hidden className="hidden size-5 group-open:block" />
+					<span class="sr-only group-open:hidden">Menu</span>
+					<span class="sr-only hidden group-open:inline">Close menu</span>
 				</summary>
 				<nav aria-label="Main" class="absolute top-full right-0 mt-3 w-60 rounded-2xl border bg-raised p-2 shadow-2xl">
 					<ul>

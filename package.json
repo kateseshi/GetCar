@@ -17,6 +17,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@astrojs/node": "^11.2.1",
     "@astrojs/react": "^7.1.10",
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",

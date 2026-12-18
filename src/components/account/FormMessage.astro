@@ -1,0 +1,23 @@
+---
+/** A form-level error or success message, announced to screen readers. */
+interface Props {
+	tone: 'error' | 'success';
+	message?: string;
+}
+
+const { tone, message } = Astro.props;
+---
+
+{
+	message && (
+		<p
+			role={tone === 'error' ? 'alert' : 'status'}
+			class:list={[
+				'rounded-xl border px-4 py-3 text-sm',
+				tone === 'error' ? 'border-red-400/40 bg-red-500/10 text-red-200' : 'border-gold/40 bg-gold/10 text-gold-light',
+			]}
+		>
+			{message}
+		</p>
+	)
+}

@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<!--
+	GetCar — animated showroom hero (standalone).
+	Open this file by double-clicking it. It needs only the folders next to it:
+	  cars/   the five car layers (cut from one line-up photo, so they line up exactly)
+	  fonts/  Instrument Serif (headings) and Archivo (text)
+
+	Timeline (plays once on load):
+	  0.0–0.8 s  black screen, then the floor and its sheen fade in
+	  0.5–1.8 s  two spotlights switch on from the top corners and widen
+	  1.0–3.0 s  the cars drive in from the depth (centre first, sides 0.15 s apart), headlights on
+	  2.5–4.0 s  navbar, headline (line by line), subtitle, buttons, then the search bar
+	  after      slow idle: cars float, spotlights pulse, cars follow the mouse a little
+
+	Only transform and opacity are animated. The "blur" of a car in the distance is a
+	second, pre-blurred copy of the image that fades out, so no filter is animated.
+	prefers-reduced-motion: the intro is skipped and the final scene is shown.
+-->
+<html lang="en" class="no-js">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>GetCar — Luxury car rental in Almaty</title>
+	<meta name="description" content="Luxury car rental in Almaty. Daily rates in tenge, 100 km included every day." />
+	<script>
+		// Runs before the page is painted: hide the scene so the intro starts from black.
+		document.documentElement.classList.replace('no-js', 'js');
+	</script>
+	<style>
+		/* ================================================================
+		   COLORS — replace the palette here. Everything below uses these.
+		   ================================================================ */
+		:root {
+			--void: #0b0a08;          /* page background, the "black" of the intro */
+			--surface: #14120f;       /* panels */
+			--line: rgba(255, 255, 255, 0.1); /* thin borders */
+			--gold: #d1ad66;          /* accent */
+			--gold-light: #ecd393;    /* accent highlight */
+			--gold-deep: #b98a3e;     /* accent shadow */
+			--cream: #f4eee3;         /* main text */
+			--mist: #a59e90;          /* secondary text */
+			--beam: 255, 236, 200;    /* spotlight colour, as R, G, B */
+			--headlight: 235, 245, 255; /* headlight colour, as R, G, B */
+
+			--font-display: 'Instrument Serif', ui-serif, Georgia, serif;
+			--font-sans: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+
+			--ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* fast start, long soft landing */
+		}
+
+		@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/instrument-serif-latin-400-normal.woff2') format('woff2'); }
+		@font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url('fonts/instrument-serif-latin-400-italic.woff2') format('woff2'); }
+		@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('fonts/archivo-latin-wght-normal.woff2') format('woff2'); }
+
+		*, *::before, *::after { box-sizing: border-box; }
+		html, body { margin: 0; background: var(--void); color: var(--cream); }
+		body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+		a { color: inherit; text-decoration: none; }
+		button, input, select { font: inherit; color: inherit; }
+		:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+		.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+		/* ================================================================
+		   HERO LAYOUT
+		   ================================================================ */
+		.hero {
+			position: relative;
+			isolation: isolate;
+			min-height: 100svh;
+			overflow: hidden;
+			overflow: clip; /* unlike "hidden", can't be scrolled sideways when the menu takes focus */
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			padding: 1rem 1rem 2rem;
+			background: radial-gradient(120% 80% at 50% 0%, #1d1a13 0%, #0f0d0a 55%, var(--void) 100%);
+		}
+
+		/* ---------- Navbar ---------- */
+		.nav {
+			position: relative;
+			z-index: 20;
+			width: min(1180px, 100%);
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+			padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+			border: 1px solid var(--line);
+			border-radius: 999px;
+			background: rgba(20, 18, 15, 0.6);
+			backdrop-filter: blur(12px);
+		}
+		.logo { font-family: var(--font-display); font-style: italic; font-size: 1.6rem; color: var(--gold); }
+		.nav-links { display: flex; gap: 2rem; list-style: none; margin: 0; padding: 0; font-size: 0.9rem; }
+		.nav-links a { color: var(--mist); transition: color 0.2s; }
+		.nav-links a:hover { color: var(--cream); }
+		.nav-actions { display: flex; align-items: center; gap: 0.5rem; }
+		.btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+			height: 2.75rem; padding: 0 1.4rem; border-radius: 999px;
+			font-size: 0.875rem; font-weight: 600; cursor: pointer; border: 0;
+			transition: filter 0.2s, background-color 0.2s;
+		}
+		.btn-gold { background: linear-gradient(135deg, var(--gold-light), var(--gold) 45%, var(--gold-deep)); color: #17130b; box-shadow: 0 8px 30px -8px rgba(209, 173, 102, 0.6); }
+		.btn-gold:hover { filter: brightness(1.1); }
+		.btn-ghost { border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.05); }
+		.btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
+		.btn-outline { border: 1px solid rgba(209, 173, 102, 0.6); color: var(--gold); background: transparent; height: 2.5rem; }
+		.btn-outline:hover { background: rgba(209, 173, 102, 0.1); }
+		.nav-toggle { display: none; }
+
+		/* ---------- Headline block ---------- */
+		.copy { position: relative; z-index: 10; margin-top: clamp(2rem, 7vh, 6rem); text-align: center; max-width: 52rem; }
+		.copy h1 {
+			margin: 0;
+			font-family: var(--font-display);
+			font-weight: 400;
+			font-size: clamp(2.1rem, 6.4vw, 5.6rem); /* 2.1rem keeps each line whole on a 375 px phone */
+			text-wrap: balance;
+			line-height: 1;
+			letter-spacing: -0.01em;
+		}
+		.copy h1 .line { display: block; }
+		.copy h1 .line-accent {
+			font-style: italic;
+			background: linear-gradient(120deg, var(--gold-light), var(--gold) 50%, var(--gold-deep));
+			-webkit-background-clip: text; background-clip: text; color: transparent;
+			padding-bottom: 0.08em; /* keeps the italic descenders inside the gradient */
+		}
+		.copy p { margin: 1.5rem auto 0; max-width: 36rem; color: var(--mist); font-size: clamp(1rem, 1.4vw, 1.125rem); line-height: 1.6; }
+		.actions { margin-top: 2.2rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+		.actions .btn { height: 3rem; padding: 0 1.75rem; }
+
+		/* ---------- Spotlights ---------- */
+		.spots { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+		.spot {
+			position: absolute;
+			top: -6rem;
+			width: min(46rem, 80vw);
+			height: 130vh;
+			transform-origin: 50% 0;          /* the lamp is the top centre of the beam */
+		}
+		.spot-left { left: -14rem; transform: rotate(-31deg); }
+		.spot-right { right: -14rem; transform: rotate(31deg); }
+		.spot-parallax { position: absolute; inset: 0; will-change: transform; }
+		.spot-beam {
+			position: absolute; inset: 0;
+			transform-origin: 50% 0;
+			/* A cone pointing straight down from the lamp: 0deg of the gradient sits 15deg
+			   left of "down", the bright core is at 15deg, and it fades out by 30deg. */
+			background: conic-gradient(from 165deg at 50% 0%,
+				rgba(var(--beam), 0) 0deg,
+				rgba(var(--beam), 0.07) 6deg,
+				rgba(var(--beam), 0.2) 15deg,
+				rgba(var(--beam), 0.07) 24deg,
+				rgba(var(--beam), 0) 30deg,
+				rgba(var(--beam), 0) 360deg);
+			-webkit-mask-image: linear-gradient(to bottom, #000 5%, rgba(0, 0, 0, 0.5) 55%, transparent 92%);
+			mask-image: linear-gradient(to bottom, #000 5%, rgba(0, 0, 0, 0.5) 55%, transparent 92%);
+			will-change: transform, opacity;
+		}
+		.spot-lamp {
+			position: absolute; left: 50%; top: 0; width: 18rem; height: 18rem; margin: -9rem 0 0 -9rem;
+			border-radius: 50%;
+			background: radial-gradient(closest-side, rgba(var(--beam), 0.55), rgba(var(--beam), 0.12) 45%, transparent);
+			will-change: opacity;
+		}
+		.dust { position: absolute; inset: 0; overflow: hidden; }
+		.dust i {
+			position: absolute;
+			width: var(--s); height: var(--s); border-radius: 50%;
+			background: rgba(var(--beam), 0.9);
+			box-shadow: 0 0 6px rgba(var(--beam), 0.8);
+			opacity: 0;
+			animation: dust var(--d) linear var(--delay) infinite;
+			will-change: transform, opacity;
+		}
+		@keyframes dust {
+			0% { opacity: 0; transform: translate3d(0, 0, 0); }
+			20% { opacity: var(--o); }
+			80% { opacity: var(--o); }
+			100% { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0); }
+		}
+
+		/* ---------- Stage: floor, cars, reflections ---------- */
+		.stage { position: relative; z-index: 5; width: min(1180px, 96vw); margin-top: clamp(1.5rem, 4vh, 3rem); }
+		.lineup { position: relative; aspect-ratio: 2000 / 537; } /* same proportions as the original line-up photo */
+		.floor {
+			position: absolute; z-index: 0;
+			left: -40%; right: -40%; top: 47%; height: 120%;
+			pointer-events: none;
+			background:
+				radial-gradient(40% 32% at 50% 6%, rgba(236, 211, 147, 0.2), transparent 70%),  /* warm pool of light */
+				radial-gradient(60% 55% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 75%), /* glossy sheen */
+				linear-gradient(to bottom, rgba(255, 255, 255, 0.025), transparent 60%);
+			border-top: 1px solid transparent;
+			-webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+			mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+		}
+		.floor::before { /* horizon line where the floor meets the dark */
+			content: ''; position: absolute; left: 10%; right: 10%; top: 0; height: 1px;
+			background: linear-gradient(90deg, transparent, rgba(236, 211, 147, 0.35), transparent);
+		}
+
+		/*
+		   Each car is placed with numbers measured on the 2000 × 537 line-up photo:
+		   --x, --y   top-left corner of its layer, in % of the line-up
+		   --w        width of its layer, in % of the line-up
+		   --ground   where the tyres touch the floor, as a fraction of the layer's height
+		   --delay    when it starts driving in
+		   --depth    how much it moves with the mouse (front cars more)
+		*/
+		.car {
+			position: absolute;
+			left: var(--x); top: var(--y); width: var(--w);
+			z-index: var(--z, 1);
+		}
+		.car-parallax, .car-intro, .car-float { position: relative; will-change: transform; }
+		.car-img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+		.car-img-blur { position: absolute; inset: 0; filter: blur(8px); opacity: 0; } /* the "far away" copy; the filter itself never animates */
+		.car-sharp { position: relative; }
+
+		.reflection {
+			position: absolute; left: 0; width: 100%;
+			top: calc(var(--ground) * 100%);
+			height: calc(var(--ground) * 100%);
+			overflow: hidden;
+			opacity: 0.32;
+			-webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 70%);
+			mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 70%);
+			pointer-events: none;
+		}
+		.reflection img {
+			position: absolute; left: 0; top: -100%; width: 100%;
+			transform: scaleY(-1);
+			transform-origin: 50% calc(var(--ground) * 100%); /* mirror around the tyre line */
+		}
+
+		.headlight {
+			position: absolute; left: var(--hx); top: var(--hy);
+			width: 22%; aspect-ratio: 1; translate: -50% -50%;
+			border-radius: 50%;
+			background: radial-gradient(closest-side, rgba(var(--headlight), 0.95), rgba(var(--headlight), 0.35) 30%, transparent 70%);
+			mix-blend-mode: screen;
+			pointer-events: none;
+		}
+
+		/* ================================================================
+		   CAR IMAGES — the five layers and their positions.
+		   To use other cars: replace the files in cars/ (same names), then
+		   update --x/--y/--w for each layer and the headlight spots (--hx/--hy).
+		   ================================================================ */
+		.car-1 { --x: 0%;     --y: 0%;    --w: 25%;    --ground: 0.432; --delay: 1.3s;  --depth: 0.45; --z: 1; }
+		.car-2 { --x: 18.25%; --y: 3.91%; --w: 23.25%; --ground: 0.467; --delay: 1.15s; --depth: 0.7;  --z: 2; }
+		.car-3 { --x: 39.5%;  --y: 5.77%; --w: 21%;    --ground: 0.524; --delay: 1s;    --depth: 1;    --z: 3; }
+		.car-4 { --x: 58.5%;  --y: 0%;    --w: 23.75%; --ground: 0.499; --delay: 1.15s; --depth: 0.7;  --z: 2; }
+		.car-5 { --x: 76.45%; --y: 0.93%; --w: 23.55%; --ground: 0.408; --delay: 1.3s;  --depth: 0.45; --z: 1; }
+
+		/* ---------- Search bar ---------- */
+		.search {
+			position: relative; z-index: 10;
+			width: min(980px, 100%);
+			margin-top: clamp(-6rem, -7vw, -1.5rem); /* overlaps the faded reflection, not the cars */
+			display: grid;
+			grid-template-columns: 1.4fr 1fr 1fr auto;
+			gap: 0.75rem;
+			align-items: end;
+			padding: 1rem;
+			border: 1px solid var(--line);
+			border-radius: 1.25rem;
+			background: rgba(20, 18, 15, 0.82);
+			backdrop-filter: blur(14px);
+			box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+		}
+		.field { display: grid; gap: 0.35rem; text-align: left; }
+		.field label { font-size: 0.75rem; color: var(--mist); padding-left: 0.2rem; }
+		.field input, .field select {
+			height: 2.75rem; width: 100%; padding: 0 0.85rem;
+			border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 0.6rem;
+			background: rgba(255, 255, 255, 0.06); color: var(--cream);
+			outline: none; color-scheme: dark;
+		}
+		.field input:focus-visible, .field select:focus-visible { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(209, 173, 102, 0.3); outline: none; }
+		.search .btn { height: 2.75rem; }
+
+		/* ================================================================
+		   INTRO ANIMATION
+		   The final scene is the normal state of every element. The intro
+		   only adds keyframes that start from "hidden", so with JavaScript
+		   off or reduced motion on, the finished scene simply shows.
+		   ================================================================ */
+
+		/* Before the intro starts (images still loading): pure black. */
+		.js:not(.intro-done) .hero:not(.intro) :is(.nav, .copy-item, .search, .floor, .spot-beam, .spot-lamp, .car-intro, .headlight) { opacity: 0; }
+
+		/* 1. Floor and its sheen: 0.3 → 0.8 s */
+		.intro .floor { animation: fade-in 0.5s ease-out 0.3s both; }
+
+		/* 2. Spotlights: switch on and widen, 0.5 → 1.8 s, then a slow pulse */
+		.intro .spot-beam { animation: beam-on 1.3s var(--ease-out) 0.5s both, beam-pulse 7s ease-in-out 1.8s infinite; }
+		.intro .spot-lamp { animation: fade-in 0.5s ease-out 0.5s both, lamp-pulse 7s ease-in-out 1.8s infinite; }
+		.intro .spot-right .spot-beam, .intro .spot-right .spot-lamp { animation-delay: 0.62s, 1.92s; } /* switches on a beat later */
+
+		/* 3. Cars drive in from the depth: 1.0 → ~3.0 s */
+		.intro .car-intro { animation: drive-in 1.7s var(--ease-out) var(--delay) both; transform-origin: 50% 100%; }
+		.intro .car-img-blur { animation: blur-out 1.7s linear var(--delay) both; }
+		.intro .car-sharp { animation: sharpen 1.7s var(--ease-out) var(--delay) both; }
+		.intro .headlight { animation: headlights-on 0.6s ease-out calc(var(--delay) + 1.45s) both; }
+
+		/* 4. Text, one element after another: 2.5 → ~4.0 s */
+		.intro .nav { animation: rise 0.6s var(--ease-out) 2.5s both; }
+		.intro .copy-item { animation: rise 0.6s var(--ease-out) var(--t) both; }
+		.intro .search { animation: rise-far 0.6s var(--ease-out) 3.35s both; }
+
+		/* 5. Idle, after the intro: the cars float slowly */
+		.intro .car-float { animation: float 6s ease-in-out calc(3.2s + var(--delay)) infinite alternate; }
+
+		@keyframes fade-in { from { opacity: 0; } }
+		@keyframes rise { from { opacity: 0; transform: translate3d(0, 20px, 0); } }
+		@keyframes rise-far { from { opacity: 0; transform: translate3d(0, 60px, 0); } }
+		@keyframes beam-on { from { opacity: 0; transform: scaleX(0.35) scaleY(0.85); } }
+		@keyframes beam-pulse { 50% { opacity: 0.8; } }
+		@keyframes lamp-pulse { 50% { opacity: 0.75; } }
+		@keyframes drive-in {
+			from { opacity: 0; transform: translate3d(0, -22%, 0) scale(0.5); }
+			35% { opacity: 1; }
+		}
+		@keyframes blur-out { 0% { opacity: 0.9; } 55% { opacity: 0.6; } 100% { opacity: 0; } }
+		@keyframes sharpen { 0%, 25% { opacity: 0; } 85% { opacity: 1; } }
+		@keyframes headlights-on { 0% { opacity: 0; } 40% { opacity: 1; } 55% { opacity: 0.55; } 100% { opacity: 1; } }
+		@keyframes float { to { transform: translate3d(0, -4px, 0); } }
+
+		/* ================================================================
+		   RESPONSIVE
+		   ================================================================ */
+		@media (max-width: 900px) {
+			.nav-links { gap: 1.25rem; }
+			.search { grid-template-columns: 1fr 1fr; }
+			.search .field-model { grid-column: 1 / -1; }
+			.search .btn { grid-column: 1 / -1; }
+		}
+
+		/* Mobile: burger menu, three cars, stacked search fields */
+		@media (max-width: 640px) {
+			.nav { padding-left: 1rem; }
+			.nav-toggle {
+				display: inline-flex; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+				align-items: center; justify-content: center;
+				border: 1px solid rgba(255, 255, 255, 0.15); background: transparent; cursor: pointer;
+			}
+			.nav-toggle span, .nav-toggle span::before, .nav-toggle span::after {
+				display: block; width: 18px; height: 1.5px; background: var(--cream); border-radius: 2px;
+				position: relative; transition: transform 0.25s var(--ease-out), opacity 0.2s;
+			}
+			.nav-toggle span::before, .nav-toggle span::after { content: ''; position: absolute; left: 0; }
+			.nav-toggle span::before { top: -6px; }
+			.nav-toggle span::after { top: 6px; }
+			.nav-toggle[aria-expanded='true'] span { background: transparent; }
+			.nav-toggle[aria-expanded='true'] span::before { transform: translateY(6px) rotate(45deg); }
+			.nav-toggle[aria-expanded='true'] span::after { transform: translateY(-6px) rotate(-45deg); }
+
+			.nav-links {
+				position: absolute; top: calc(100% + 0.5rem); left: 0; right: 0;
+				flex-direction: column; gap: 0;
+				padding: 0.5rem; border: 1px solid var(--line); border-radius: 1.25rem;
+				background: var(--surface);
+				opacity: 0; transform: translate3d(0, -8px, 0); pointer-events: none;
+				transition: opacity 0.2s, transform 0.25s var(--ease-out);
+			}
+			.nav-links a { display: block; padding: 0.85rem 1rem; border-radius: 0.75rem; font-size: 1rem; color: var(--cream); }
+			.nav-links a:hover { background: rgba(255, 255, 255, 0.05); }
+			.nav.is-open .nav-links { opacity: 1; transform: none; pointer-events: auto; }
+			.nav-actions .btn-outline { display: none; }
+
+			/* Three cars: hide the outer two and zoom the line-up so the middle three fill the width.
+			   The middle three span x = 365…1645 of the 2000 px photo (1280 px wide). */
+			.car-1, .car-5 { display: none; }
+			.stage { width: 100vw; overflow: visible; }
+			.lineup { width: 156.25%; margin-left: -28.5%; } /* 2000 / 1280 and 365 / 1280 */
+
+			.search { grid-template-columns: 1fr; margin-top: 0.5rem; }
+			.search .btn { width: 100%; }
+			.spot { width: 90vw; }
+			.spot-left { left: -40vw; }
+			.spot-right { right: -40vw; }
+		}
+
+		/* Reduced motion: no intro, no idle motion, no parallax — the final scene. */
+		@media (prefers-reduced-motion: reduce) {
+			.hero *, .hero *::before, .hero *::after { animation: none !important; transition: none !important; }
+			.js .hero :is(.nav, .copy-item, .search, .floor, .spot-beam, .spot-lamp, .car-intro, .headlight) { opacity: 1 !important; }
+			.dust { display: none; }
+		}
+	</style>
+</head>
+<body>
+	<section class="hero" aria-labelledby="hero-title">
+		<!-- Spotlights from the top corners (decorative) -->
+		<div class="spots" aria-hidden="true">
+			<div class="spot spot-left">
+				<div class="spot-parallax" data-depth="-0.35">
+					<div class="spot-beam"><div class="dust"></div></div>
+					<div class="spot-lamp"></div>
+				</div>
+			</div>
+			<div class="spot spot-right">
+				<div class="spot-parallax" data-depth="-0.35">
+					<div class="spot-beam"><div class="dust"></div></div>
+					<div class="spot-lamp"></div>
+				</div>
+			</div>
+		</div>
+
+		<!-- NAVBAR — replace the links and labels here -->
+		<nav class="nav" aria-label="Main">
+			<a href="#" class="logo">GetCar</a>
+			<ul class="nav-links" id="nav-links">
+				<li><a href="#">Cars</a></li>
+				<li><a href="#">About</a></li>
+				<li><a href="#">FAQ</a></li>
+				<li><a href="#">Contact</a></li>
+			</ul>
+			<div class="nav-actions">
+				<a href="#" class="btn btn-ghost" style="height: 2.5rem">Sign in</a>
+				<a href="#" class="btn btn-outline">Browse the fleet</a>
+				<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">
+					<span></span><span class="sr-only">Menu</span>
+				</button>
+			</div>
+		</nav>
+
+		<!-- HEADLINE TEXT — replace the copy here. --t is when each piece appears. -->
+		<div class="copy">
+			<h1 id="hero-title">
+				<span class="line copy-item" style="--t: 2.7s">Almaty’s finest cars,</span>
+				<span class="line line-accent copy-item" style="--t: 2.85s">ready when you are</span>
+			</h1>
+			<p class="copy-item" style="--t: 3.05s">
+				Rolls-Royce, Ferrari, Lamborghini and 9 more. Daily rates in tenge, 100&nbsp;km included every day, 10% off for a full week.
+			</p>
+			<div class="actions copy-item" style="--t: 3.2s">
+				<a href="#" class="btn btn-gold">Browse the fleet</a>
+				<a href="#" class="btn btn-ghost">See weekly rates</a>
+			</div>
+		</div>
+
+		<!-- STAGE — the car images are set in the CAR IMAGES section of the CSS and here (src). -->
+		<div class="stage" role="img" aria-label="Five luxury cars on a spotlit showroom floor">
+			<div class="lineup">
+				<div class="floor"></div>
+
+				<!-- Car 1: far left (hidden on phones) -->
+				<div class="car car-1">
+					<div class="car-parallax">
+						<div class="car-intro">
+							<div class="reflection"><img src="cars/car-1-left.webp" alt="" /></div>
+							<div class="car-float">
+								<img class="car-img car-img-blur" src="cars/car-1-left.webp" alt="" />
+								<img class="car-img car-sharp" src="cars/car-1-left.webp" alt="" />
+								<span class="headlight" style="--hx: 18.4%; --hy: 22%"></span>
+								<span class="headlight" style="--hx: 57%; --hy: 22.7%"></span>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Car 2: left of centre -->
+				<div class="car car-2">
+					<div class="car-parallax">
+						<div class="car-intro">
+							<div class="reflection"><img src="cars/car-2-left-center.webp" alt="" /></div>
+							<div class="car-float">
+								<img class="car-img car-img-blur" src="cars/car-2-left-center.webp" alt="" />
+								<img class="car-img car-sharp" src="cars/car-2-left-center.webp" alt="" />
+								<span class="headlight" style="--hx: 5.8%; --hy: 26%"></span>
+								<span class="headlight" style="--hx: 61.3%; --hy: 26.6%"></span>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Car 3: centre, arrives first -->
+				<div class="car car-3">
+					<div class="car-parallax">
+						<div class="car-intro">
+							<div class="reflection"><img src="cars/car-3-center.webp" alt="" /></div>
+							<div class="car-float">
+								<img class="car-img car-img-blur" src="cars/car-3-center.webp" alt="" />
+								<img class="car-img car-sharp" src="cars/car-3-center.webp" alt="" />
+								<span class="headlight" style="--hx: 13.1%; --hy: 27.9%"></span>
+								<span class="headlight" style="--hx: 87.4%; --hy: 27.9%"></span>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Car 4: right of centre -->
+				<div class="car car-4">
+					<div class="car-parallax">
+						<div class="car-intro">
+							<div class="reflection"><img src="cars/car-4-right-center.webp" alt="" /></div>
+							<div class="car-float">
+								<img class="car-img car-img-blur" src="cars/car-4-right-center.webp" alt="" />
+								<img class="car-img car-sharp" src="cars/car-4-right-center.webp" alt="" />
+								<span class="headlight" style="--hx: 40.4%; --hy: 27%"></span>
+								<span class="headlight" style="--hx: 90.5%; --hy: 27%"></span>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Car 5: far right (hidden on phones) -->
+				<div class="car car-5">
+					<div class="car-parallax">
+						<div class="car-intro">
+							<div class="reflection"><img src="cars/car-5-right.webp" alt="" /></div>
+							<div class="car-float">
+								<img class="car-img car-img-blur" src="cars/car-5-right.webp" alt="" />
+								<img class="car-img car-sharp" src="cars/car-5-right.webp" alt="" />
+								<span class="headlight" style="--hx: 36.9%; --hy: 20.1%"></span>
+								<span class="headlight" style="--hx: 79.8%; --hy: 20.1%"></span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- SEARCH BAR — replace the options here -->
+		<form class="search" role="search" aria-label="Find a car" action="#" method="get">
+			<div class="field field-model">
+				<label for="q">Model</label>
+				<input id="q" name="q" type="search" placeholder="Cullinan, 911, Urus…" maxlength="100" />
+			</div>
+			<div class="field">
+				<label for="category">Body type</label>
+				<select id="category" name="category">
+					<option value="">All cars</option>
+					<option>Electric</option>
+					<option>SUV</option>
+					<option>Sedan</option>
+					<option>Sports</option>
+				</select>
+			</div>
+			<div class="field">
+				<label for="trip">Rental length</label>
+				<select id="trip" name="trip">
+					<option value="day">1 day</option>
+					<option value="week">7 days</option>
+				</select>
+			</div>
+			<button class="btn btn-gold" type="submit">Search cars</button>
+		</form>
+	</section>
+
+	<script>
+		(() => {
+			const root = document.documentElement;
+			const hero = document.querySelector('.hero');
+			const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+			// ---------- Burger menu (phones) ----------
+			const nav = document.querySelector('.nav');
+			const toggle = document.querySelector('.nav-toggle');
+			const setOpen = (open) => {
+				nav.classList.toggle('is-open', open);
+				toggle.setAttribute('aria-expanded', String(open));
+			};
+			toggle.addEventListener('click', () => setOpen(!nav.classList.contains('is-open')));
+			document.addEventListener('keydown', (event) => event.key === 'Escape' && setOpen(false));
+			nav.querySelectorAll('.nav-links a').forEach((link) => link.addEventListener('click', () => setOpen(false)));
+
+			if (reduceMotion) {
+				root.classList.add('intro-done');
+				return;
+			}
+
+			// ---------- Dust floating in the spotlights ----------
+			const small = innerWidth < 640;
+			document.querySelectorAll('.dust').forEach((layer) => {
+				const count = small ? 10 : 24;
+				for (let i = 0; i < count; i++) {
+					const speck = document.createElement('i');
+					// Keep each speck inside the cone: the cone gets wider further from the lamp.
+					const depth = 0.08 + Math.random() * 0.75;
+					const spread = depth * Math.tan((12 * Math.PI) / 180) * 100 * (layer.clientHeight / layer.clientWidth || 2.5);
+					speck.style.left = `${50 + (Math.random() * 2 - 1) * Math.min(spread, 30)}%`;
+					speck.style.top = `${depth * 100}%`;
+					speck.style.setProperty('--s', `${1 + Math.random() * 1.8}px`);
+					speck.style.setProperty('--o', (0.25 + Math.random() * 0.55).toFixed(2));
+					speck.style.setProperty('--d', `${9 + Math.random() * 10}s`);
+					speck.style.setProperty('--delay', `${-Math.random() * 18}s`);
+					speck.style.setProperty('--dx', `${(Math.random() * 2 - 1) * 30}px`);
+					speck.style.setProperty('--dy', `${-20 - Math.random() * 50}px`);
+					layer.appendChild(speck);
+				}
+			});
+
+			// ---------- Start the intro once the cars are decoded (no half-loaded pop-in) ----------
+			const images = [...document.querySelectorAll('.car-sharp')];
+			const decoded = Promise.all(images.map((img) => img.decode().catch(() => {})));
+			const timeout = new Promise((resolve) => setTimeout(resolve, 2500));
+			Promise.race([decoded, timeout]).then(() => {
+				requestAnimationFrame(() => {
+					hero.classList.add('intro');
+					root.classList.add('intro-done');
+					setTimeout(startParallax, 4000);
+				});
+			});
+
+			// ---------- Mouse parallax (desktop only, after the intro) ----------
+			function startParallax() {
+				if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+				const layers = [
+					...[...document.querySelectorAll('.car')].map((car) => ({
+						el: car.querySelector('.car-parallax'),
+						depth: parseFloat(getComputedStyle(car).getPropertyValue('--depth')) || 0.5,
+					})),
+					...[...document.querySelectorAll('.spot-parallax')].map((el) => ({ el, depth: parseFloat(el.dataset.depth) })),
+				];
+				const target = { x: 0, y: 0 };
+				const current = { x: 0, y: 0 };
+				let frame = 0;
+
+				const render = () => {
+					current.x += (target.x - current.x) * 0.06; // ease towards the mouse
+					current.y += (target.y - current.y) * 0.06;
+					for (const { el, depth } of layers) {
+						el.style.transform = `translate3d(${(current.x * 14 * depth).toFixed(2)}px, ${(current.y * 6 * depth).toFixed(2)}px, 0)`;
+					}
+					const settled = Math.abs(target.x - current.x) < 0.001 && Math.abs(target.y - current.y) < 0.001;
+					frame = settled ? 0 : requestAnimationFrame(render);
+				};
+				const kick = () => { if (!frame) frame = requestAnimationFrame(render); };
+
+				hero.addEventListener('pointermove', (event) => {
+					target.x = (event.clientX / innerWidth) * 2 - 1;  // -1 … 1
+					target.y = (event.clientY / innerHeight) * 2 - 1;
+					kick();
+				});
+				hero.addEventListener('pointerleave', () => { target.x = 0; target.y = 0; kick(); });
+			}
+		})();
+	</script>
+</body>
+</html>

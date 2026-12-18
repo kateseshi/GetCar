@@ -5,9 +5,10 @@
  * GetCarEventHub (Singleton); this component is subscribed (Observer) and
  * re-renders with the new filter. Sorting is separate local state.
  * Everything runs on the client; the cars array is never changed.
+ * Booking happens per car, on /book/{slug}/ (see BookingForm).
  */
 import { useEffect, useId, useMemo, useState } from 'react';
-import { CalendarCheck, Info, MapPin, Search, SearchX, X } from 'lucide-react';
+import { Info, MapPin, Search, SearchX, X } from 'lucide-react';
 
 import { VehicleCard } from '@/components/createVehicleCard';
 import { Button } from '@/components/ui/button';
@@ -74,7 +75,6 @@ export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 		sort: useId(),
 		category: useId(),
 		trip: useId(),
-		reserveNote: useId(),
 	};
 
 	const clearFilters = () => publish({ category: 'All', query: '' });
@@ -183,16 +183,10 @@ export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 					)}
 				</div>
 
-				<div className="flex flex-col gap-1.5 sm:items-end">
-					<Button disabled aria-describedby={ids.reserveNote}>
-						<CalendarCheck aria-hidden />
-						Reserve online
-					</Button>
-					<p id={ids.reserveNote} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-						<Info aria-hidden className="size-3.5 shrink-0" />
-						Online booking and payment are not available yet.
-					</p>
-				</div>
+				<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+					<Info aria-hidden className="size-3.5 shrink-0" />
+					Open a car to book it online. You pay at pickup.
+				</p>
 			</div>
 
 			{/* Results (FR-02) or empty state (FR-10, FR-11) */}

@@ -13,6 +13,8 @@ export default defineConfig({
 		url: 'http://localhost:4322',
 		timeout: 180_000,
 		reuseExistingServer: false,
+		// A fresh throwaway database for every run.
+		env: { GETCAR_DB_PATH: `reports/tmp/e2e-${Date.now()}.db` },
 	},
 	projects: [
 		{ name: 'chromium', use: { ...devices['Desktop Chrome'] } },
