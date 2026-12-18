@@ -7,7 +7,7 @@ Run on 18 December 2026, on branch `setup/phase-0`. Re-run before submission wit
 | Check | Tool | Result |
 |---|---|---|
 | Static analysis (lint + security rules) | ESLint 10, typescript-eslint, eslint-plugin-security, eslint-plugin-astro, eslint-plugin-react-hooks | 0 errors, 0 warnings, after fixes (see below) |
-| Static analysis (SAST) | Semgrep 1.190, rule sets `p/typescript`, `p/react`, `p/javascript`, `p/secrets` | 110 rules, 41 files, **0 findings** |
+| Static analysis (SAST) | Semgrep 1.190, rule sets `p/typescript`, `p/react`, `p/javascript`, `p/secrets` | 110 rules, 55 files, **0 findings** |
 | Dependency vulnerabilities | `npm audit` | **0 vulnerabilities**, after one override (see below) |
 | Secrets and payment data | Pattern search of source, built site and the full git history | None found |
 | Types | `astro check` | 0 errors, 0 warnings, 0 hints |
