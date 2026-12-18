@@ -20,15 +20,16 @@ export function imageIfExists(url: string): string | undefined {
 export const SITE_IMAGES = {
 	hero: '/images/hero.jpg',
 	/** Transparent PNG of several cars side by side, shown on the hero stage. */
-	heroLineup: '/images/hero-lineup.png',
-	included: '/images/included.jpg',
+	heroLineup: '/images/hero-lineup.webp',
+	/** Reuses a fleet photo (not one of the featured cars shown above it). */
+	included: '/cars/mercedes-amg-g-63.jpg',
 	mountains: '/images/mountains.jpg',
 	why: '/images/why.jpg',
 	category: {
-		Electric: '/images/categories/electric.png',
-		SUV: '/images/categories/suv.png',
-		Sedan: '/images/categories/sedan.png',
-		Sports: '/images/categories/sports.png',
+		Electric: '/images/categories/electric.webp',
+		SUV: '/images/categories/suv.webp',
+		Sedan: '/images/categories/sedan.webp',
+		Sports: '/images/categories/sports.webp',
 	},
 } as const;
 
