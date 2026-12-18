@@ -10,7 +10,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",
@@ -32,7 +34,13 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^26.6.12",
-    "typescript": "^6.0.3"
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
