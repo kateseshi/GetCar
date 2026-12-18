@@ -10,3 +10,6 @@ reports/tmp/
 .DS_Store
 ~$*.docx
 .idea/
+test-results/
+playwright-report/
+reports/playwright/

@@ -26,6 +26,7 @@ export const carHref = (slug: string): string => `/cars/${slug}/`;
 export function createVehicleCard() {
 	return function VehicleCard({ car, trip, className }: VehicleCardProps) {
 		const decorated = withMileageAllowance(car);
+		// eslint-disable-next-line security/detect-object-injection -- trip is a typed union, not user input
 		const rate = rateStrategies[trip](car.price);
 		const href = carHref(car.slug);
 		const titleId = `car-${car.slug}-title`;

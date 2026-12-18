@@ -62,7 +62,10 @@ describe('type guards and car data', () => {
 		}
 		const slugs = cars.map((car) => car.slug);
 		expect(new Set(slugs).size).toBe(slugs.length);
-		slugs.forEach((slug) => expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/));
+		slugs.forEach((slug) => {
+			expect(slug).toMatch(/^[a-z0-9-]+$/);
+			expect(slug).not.toMatch(/^-|-$|--/);
+		});
 	});
 
 	it('finds a car by slug, or returns undefined', () => {

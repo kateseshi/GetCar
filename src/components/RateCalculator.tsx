@@ -27,7 +27,9 @@ export default function RateCalculator({ cars, initialSlug }: { cars: RateCalcul
 	const car = cars.find((item) => item.slug === slug) ?? cars[0];
 	if (!car) return null;
 
+	// eslint-disable-next-line security/detect-object-injection -- trip is a typed union, not user input
 	const days = TRIP_DAYS[trip];
+	// eslint-disable-next-line security/detect-object-injection -- trip is a typed union, not user input
 	const rate = rateStrategies[trip](car.price);
 	const total = rate.daily * days;
 	const saving = car.price * days - total;

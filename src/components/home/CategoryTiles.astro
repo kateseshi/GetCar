@@ -18,9 +18,11 @@ const tiles = CAR_CATEGORIES.map((category) => {
 	return {
 		category,
 		href: `/cars/?category=${encodeURIComponent(category)}`,
+		// eslint-disable-next-line security/detect-object-injection -- category is a typed union, not user input
 		image: imageIfExists(SITE_IMAGES.category[category]),
 		count: inCategory.length,
 		from: Math.min(...inCategory.map((car) => car.price)),
+		// eslint-disable-next-line security/detect-object-injection -- category is a typed union, not user input
 		blurb: blurbs[category],
 	};
 });

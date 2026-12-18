@@ -63,8 +63,11 @@ export function getCarBySlug(slug: string): Car | undefined {
  * Uses non-breaking spaces (U+00A0) so the price never wraps across lines.
  */
 export function formatPrice(amount: number): string {
-	const grouped = Math.round(amount)
-		.toString()
-		.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-	return `${grouped} ₸`;
+	const NBSP = '\u00a0';
+	const digits = Math.round(amount).toString();
+	const groups: string[] = [];
+	for (let end = digits.length; end > 0; end -= 3) {
+		groups.unshift(digits.slice(Math.max(0, end - 3), end));
+	}
+	return `${groups.join(NBSP)}${NBSP}₸`;
 }

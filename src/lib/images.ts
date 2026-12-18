@@ -6,15 +6,21 @@
  * Prompts for every file are in docs/image-prompts.md.
  */
 import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
 import type { Car } from '@/data/cars';
 
-const publicDir = fileURLToPath(new URL('../../public/', import.meta.url));
+/**
+ * The project's public/ folder. Resolved from the working directory, not from
+ * import.meta.url: after `astro build` this module runs from a bundled chunk in
+ * another folder, so a path relative to the file would miss every image.
+ */
+const publicDir = join(process.cwd(), 'public');
 
 /** Returns the URL if /public holds the file, otherwise undefined. */
 export function imageIfExists(url: string): string | undefined {
-	return existsSync(publicDir + url.replace(/^\//, '')) ? url : undefined;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename -- build time only; paths come from constants in this file
+	return existsSync(join(publicDir, url)) ? url : undefined;
 }
 
 export const SITE_IMAGES = {
