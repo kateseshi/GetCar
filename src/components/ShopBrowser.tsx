@@ -43,6 +43,16 @@ export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 	// Observer: subscribe once; the returned unsubscribe runs on unmount.
 	useEffect(() => hub.subscribe(setObserverState), [hub]);
 
+	// Links like /cars/?category=SUV open the catalog pre-filtered.
+	useEffect(() => {
+		const requested = new URLSearchParams(window.location.search).get('category');
+		if (requested && isCategoryFilter(requested)) {
+			hub.publish({ ...DEFAULT_FILTER, ...initialFilter, category: requested });
+		}
+		// Runs once on mount, after the subscription above.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [hub]);
+
 	const { category, query, trip } = observerState;
 	const publish = (change: Partial<FilterEvent>) => hub.publish({ ...observerState, ...change });
 
@@ -91,7 +101,7 @@ export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 						</label>
 						<Select value={sort} onValueChange={(value) => isSortOrder(value) && setSort(value)}>
 							<SelectTrigger id={ids.sort} className="w-full">
-								<SelectValue />
+								<SelectValue>{SORT_OPTIONS.find((option) => option.value === sort)?.label}</SelectValue>
 							</SelectTrigger>
 							<SelectContent>
 								{SORT_OPTIONS.map((option) => (

@@ -1,0 +1,52 @@
+---
+import { ChevronDown } from 'lucide-react';
+
+import PageLayout from '@/layouts/PageLayout.astro';
+import { formatPrice } from '@/data/cars';
+import { rateStrategies } from '@/lib/rateStrategies';
+
+const example = 48_900;
+
+const faqs = [
+	{
+		q: 'Can I book and pay online?',
+		a: 'Not yet. The site shows the cars and prices; to rent a car, email hello@getcar.kz and we will confirm the details.',
+	},
+	{
+		q: 'What is included in the daily price?',
+		a: 'The car for 24 hours and 100 km of driving for each rental day.',
+	},
+	{
+		q: 'How does the weekly price work?',
+		a: `A 7-day rental costs 10% less per day, rounded to the nearest 100 ₸. For example, a car at ${formatPrice(example)} a day costs ${formatPrice(rateStrategies.week(example).daily)} a day for a week.`,
+	},
+	{
+		q: 'Where do I pick up the car?',
+		a: 'In Almaty. We agree the exact place and time when you contact us. We are open every day from 9:00 to 21:00.',
+	},
+	{
+		q: 'Can I drive to the mountains?',
+		a: 'Yes. For Medeu, Shymbulak or Big Almaty Lake we suggest an SUV, especially in winter.',
+	},
+	{
+		q: 'Are the prices final?',
+		a: 'This is a university project, so the prices on the site are illustrative.',
+	},
+];
+---
+
+<PageLayout title="FAQ — GetCar" heading="Questions" intro="Short answers about prices, pickup and booking.">
+	<div class="max-w-3xl divide-y border-y">
+		{
+			faqs.map((item) => (
+				<details class="group py-2">
+					<summary class="flex cursor-pointer list-none items-center justify-between gap-6 rounded-sm py-4 text-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+						{item.q}
+						<ChevronDown aria-hidden className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+					</summary>
+					<p class="max-w-prose pb-5 text-muted-foreground">{item.a}</p>
+				</details>
+			))
+		}
+	</div>
+</PageLayout>

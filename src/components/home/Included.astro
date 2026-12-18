@@ -1,0 +1,55 @@
+---
+/** What every rental includes: the three facts the pricing model guarantees. */
+import { Check } from 'lucide-react';
+
+import { SITE_IMAGES, imageIfExists } from '@/lib/images';
+import { INCLUDED_KM_PER_DAY } from '@/lib/withMileageAllowance';
+import { WEEK_DISCOUNT } from '@/lib/rateStrategies';
+
+const image = imageIfExists(SITE_IMAGES.included);
+
+const points = [
+	`${INCLUDED_KM_PER_DAY} km for every rental day`,
+	'One price in tenge, shown before you call',
+	`${Math.round(WEEK_DISCOUNT * 100)}% lower daily price when you take a car for 7 days`,
+];
+---
+
+<section aria-labelledby="included-heading" class="bg-paper py-20 sm:py-24">
+	<div class="container-page grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+		<div class="space-y-8">
+			<div class="space-y-5">
+				<h2 id="included-heading" class="display-lg max-w-lg">What every rental includes</h2>
+				<p class="max-w-md text-muted-foreground">
+					The price on the card is the price of the car for the day. Mileage and the weekly discount are already in it.
+				</p>
+			</div>
+			<ul class="space-y-4 border-t pt-8">
+				{
+					points.map((point) => (
+						<li class="flex gap-3">
+							<Check aria-hidden className="mt-0.5 size-5 shrink-0" />
+							<span>{point}</span>
+						</li>
+					))
+				}
+			</ul>
+			<a
+				href="/cars/"
+				class="inline-flex h-11 items-center justify-center rounded-sm bg-ink px-6 text-sm font-semibold text-paper transition-colors hover:bg-graphite focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+			>
+				Explore the cars
+			</a>
+		</div>
+
+		<div class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-sm bg-white">
+			{
+				image ? (
+					<img src={image} alt="A white SUV parked by a mountain road near Almaty" loading="lazy" class="size-full object-cover" />
+				) : (
+					<img src="/cars/placeholder.svg" alt="" class="w-3/4 opacity-80" loading="lazy" />
+				)
+			}
+		</div>
+	</div>
+</section>

@@ -1,0 +1,104 @@
+---
+/**
+ * Home hero (spec §6.1, §6.3): headline, "Explore the cars", the Polestar 2
+ * daily price on an Almaty-style licence plate (region 02), and the three
+ * rental steps along the bottom. Without /images/hero.jpg the background is
+ * Graphite with the Alatau ridge drawn in outline.
+ */
+import { formatPrice, getCarBySlug } from '@/data/cars';
+import { SITE_IMAGES, imageIfExists } from '@/lib/images';
+
+const heroImage = imageIfExists(SITE_IMAGES.hero);
+const polestar = getCarBySlug('polestar-2');
+
+const steps = [
+	{ title: 'Find your fit', text: 'Filter by body type and compare day and week prices.' },
+	{ title: 'Choose your pickup', text: 'Collect the car in Almaty at a time that suits you.' },
+	{ title: 'Enjoy the day', text: 'Drive with 100 km included for every rental day.' },
+];
+---
+
+<section class="relative isolate flex min-h-[44rem] flex-col overflow-hidden bg-graphite text-paper sm:min-h-[48rem] lg:min-h-[max(46rem,92svh)]">
+	{
+		heroImage ? (
+			<img
+				src={heroImage}
+				alt=""
+				class="absolute inset-0 -z-20 size-full object-cover"
+				fetchpriority="high"
+				decoding="async"
+			/>
+		) : (
+			<svg
+				aria-hidden="true"
+				class="absolute inset-x-0 bottom-[11rem] -z-20 h-[55%] w-full text-white/10 sm:bottom-[9rem]"
+				viewBox="0 0 1440 400"
+				preserveAspectRatio="none"
+				fill="none"
+			>
+				<path
+					d="M0 330 L120 250 L190 290 L300 170 L380 230 L470 120 L540 180 L620 90 L700 160 L760 130 L840 60 L930 150 L1010 110 L1090 190 L1180 140 L1260 210 L1340 170 L1440 240"
+					stroke="currentColor"
+					stroke-width="2"
+					vector-effect="non-scaling-stroke"
+				/>
+				<path
+					d="M0 370 L160 300 L260 340 L380 260 L500 320 L640 230 L760 300 L900 240 L1040 310 L1180 260 L1300 320 L1440 290"
+					stroke="currentColor"
+					stroke-width="1.5"
+					vector-effect="non-scaling-stroke"
+					opacity="0.6"
+				/>
+				<path d="M820 72 L840 60 L862 76" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
+			</svg>
+		)
+	}
+	<div class="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/55 to-ink/30" aria-hidden="true"></div>
+
+	<div class="container-page flex flex-1 flex-col justify-end gap-10 pt-28 pb-12 lg:flex-row lg:items-end lg:justify-between lg:pb-16">
+		<div class="max-w-3xl space-y-6">
+			<h1 class="display-xl">Rent a car in Almaty</h1>
+			<p class="max-w-xl text-base text-white/80 sm:text-lg">
+				Twelve cars, from a city compact to a seven-seat SUV. Prices in tenge, 100&nbsp;km a day included,
+				and 10% off when you take a car for a week.
+			</p>
+			<a
+				href="/cars/"
+				class="inline-flex h-12 items-center justify-center rounded-sm bg-paper px-7 text-sm font-semibold text-ink transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper"
+			>
+				Explore the cars
+			</a>
+		</div>
+
+		{
+			polestar && (
+				<a href={`/cars/${polestar.slug}/`} class="group w-fit shrink-0 space-y-2 focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-paper">
+					<p class="text-sm text-white/80">{polestar.name}, from</p>
+					<p class="flex items-stretch overflow-hidden rounded-[6px] border-[3px] border-ink bg-white text-ink shadow-[0_0_0_2px_rgba(255,255,255,0.85)] transition-transform group-hover:-translate-y-0.5 motion-reduce:transition-none">
+						<span class="flex flex-col items-center justify-center gap-0.5 bg-graphite px-2 text-[0.6rem] font-bold text-paper" aria-hidden="true">
+							<span class="block size-3 rounded-full border border-paper/70" />
+							KZ
+						</span>
+						<span class="px-4 py-2 text-3xl font-bold tabular-nums [font-stretch:85%] sm:text-4xl">{formatPrice(polestar.price)}</span>
+						<span class="flex items-center border-l-[3px] border-ink px-2.5 text-xl font-bold [font-stretch:85%]" aria-hidden="true">02</span>
+					</p>
+					<p class="text-sm text-white/80">per day, with 100 km included</p>
+				</a>
+			)
+		}
+	</div>
+
+	<ol class="container-page grid border-t border-white/15 sm:grid-cols-3">
+		{
+			steps.map((step, index) => (
+				<li class="flex gap-4 border-white/15 py-6 not-last:border-b sm:border-b-0 sm:py-8 sm:pr-8 sm:not-first:border-l sm:not-first:pl-8">
+					<span class="font-wide text-sm font-semibold text-steel">{index + 1}</span>
+					<div class="space-y-1">
+						<h2 class="font-semibold">{step.title}</h2>
+						<p class="text-sm text-white/70">{step.text}</p>
+					</div>
+				</li>
+			))
+		}
+	</ol>
+</section>

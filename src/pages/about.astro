@@ -1,0 +1,37 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { CAR_CATEGORIES, cars } from '@/data/cars';
+---
+
+<PageLayout
+	title="About — GetCar"
+	heading="About GetCar"
+	intro="GetCar rents cars in Almaty for a day or a week: a city compact for errands, an SUV for the mountains, a sedan for business."
+>
+	<div class="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-20">
+		<div class="max-w-prose space-y-5 text-lg leading-relaxed">
+			<p>
+				We keep a small fleet of {cars.length} cars across {CAR_CATEGORIES.length} body types, so you can compare them on
+				one page and see the price in tenge before you get in touch.
+			</p>
+			<p>
+				Every rental includes 100&nbsp;km a day. Take a car for seven days and the daily price drops by 10%.
+			</p>
+			<p>
+				Online booking and payment are not available yet. To rent a car, email us and we will confirm the pickup time.
+			</p>
+		</div>
+		<aside class="space-y-6 rounded-sm border p-6 sm:p-8">
+			<h2 class="display-md">About this project</h2>
+			<p class="text-muted-foreground">
+				GetCar is a university project for the Design Patterns course at the Faculty of Computer Technologies and
+				Cybersecurity, Almaty, 2026. Prices are illustrative.
+			</p>
+			<p class="text-muted-foreground">
+				The catalog is built with five design patterns: Singleton and Observer for filter events, Strategy for day and
+				week rates, Decorator for the mileage allowance and Factory for the car cards.
+			</p>
+			<p class="text-sm text-muted-foreground">Team: Nurmash Aibar, Bakytzhan Erzhan, Rustem Zamanbek.</p>
+		</aside>
+	</div>
+</PageLayout>

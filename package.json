@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",
-    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/archivo": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -31,6 +31,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3"
   }
 }

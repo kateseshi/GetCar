@@ -1,30 +1,66 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { VehicleCard } from '@/components/createVehicleCard';
-import { cars } from '@/data/cars';
+import RateCalculator from '@/components/RateCalculator';
+import CategoryTiles from '@/components/home/CategoryTiles.astro';
+import Hero from '@/components/home/Hero.astro';
+import Included from '@/components/home/Included.astro';
+import MountainBanner from '@/components/home/MountainBanner.astro';
+import WhyGetCar from '@/components/home/WhyGetCar.astro';
+import { cars, getCarBySlug, type Car } from '@/data/cars';
+import { withPhoto } from '@/lib/images';
+
+const featured = ['polestar-2', 'toyota-yaris-cross', 'range-rover-velar']
+	.map((slug) => getCarBySlug(slug))
+	.filter((car): car is Car => Boolean(car))
+	.map(withPhoto);
+
+const calculatorCars = cars.map(({ slug, name, price }) => ({ slug, name, price }));
 ---
 
-<!-- Placeholder home page: shows the Factory-made VehicleCard with both rate
-     strategies. Replaced by the real home page in Phase 4 (PLAN.md, Step 11). -->
-<BaseLayout>
-	<main class="mx-auto max-w-6xl space-y-10 p-6">
-		<header class="space-y-2 pt-6">
-			<h1 class="text-4xl font-semibold tracking-tight">GetCar</h1>
-			<p class="text-muted-foreground">Short-term car rental in Almaty — site under construction.</p>
-		</header>
+<BaseLayout header="overlay">
+	<Hero />
 
-		<section aria-labelledby="day-heading" class="space-y-4">
-			<h2 id="day-heading" class="text-xl font-semibold">1 day</h2>
-			<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-				{cars.slice(0, 3).map((car) => <VehicleCard car={car} trip="day" />)}
-			</div>
-		</section>
+	<CategoryTiles />
 
-		<section aria-labelledby="week-heading" class="space-y-4 pb-10">
-			<h2 id="week-heading" class="text-xl font-semibold">7 days</h2>
-			<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-				{cars.slice(0, 3).map((car) => <VehicleCard car={car} trip="week" />)}
+	<section aria-labelledby="featured-heading" class="bg-paper py-20 sm:py-24">
+		<div class="container-page">
+			<div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+				<h2 id="featured-heading" class="display-lg">Featured cars</h2>
+				<a
+					href="/cars/"
+					class="inline-flex h-11 items-center justify-center self-start rounded-sm border border-ink px-5 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:self-auto"
+				>
+					See all {cars.length} cars
+				</a>
 			</div>
-		</section>
-	</main>
+			<ul class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+				{
+					featured.map((car) => (
+						<li class="flex">
+							<VehicleCard car={car} trip="day" className="w-full" />
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</section>
+
+	<Included />
+
+	<MountainBanner />
+
+	<section aria-labelledby="price-heading" class="bg-paper py-20 sm:py-24">
+		<div class="container-page grid gap-12 lg:grid-cols-[1fr_1.6fr] lg:items-start">
+			<div class="space-y-5">
+				<h2 id="price-heading" class="display-lg">How much will you pay?</h2>
+				<p class="max-w-sm text-muted-foreground">
+					Choose a car and a rental length. A 7-day rental costs 10% less per day, rounded to the nearest 100&nbsp;₸.
+				</p>
+			</div>
+			<RateCalculator client:visible cars={calculatorCars} initialSlug="polestar-2" />
+		</div>
+	</section>
+
+	<WhyGetCar />
 </BaseLayout>

@@ -1,0 +1,37 @@
+/**
+ * Site images. Build-time only (uses node:fs): call from .astro files, never
+ * from React islands. Each image has a fixed path under /public; until the
+ * file exists the page falls back (to a placeholder or a drawn background),
+ * so generated photos can be dropped in later without code changes.
+ * Prompts for every file are in docs/image-prompts.md.
+ */
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+import type { Car } from '@/data/cars';
+
+const publicDir = fileURLToPath(new URL('../../public/', import.meta.url));
+
+/** Returns the URL if /public holds the file, otherwise undefined. */
+export function imageIfExists(url: string): string | undefined {
+	return existsSync(publicDir + url.replace(/^\//, '')) ? url : undefined;
+}
+
+export const SITE_IMAGES = {
+	hero: '/images/hero.jpg',
+	included: '/images/included.jpg',
+	mountains: '/images/mountains.jpg',
+	why: '/images/why.jpg',
+	category: {
+		Electric: '/images/categories/electric.png',
+		SUV: '/images/categories/suv.png',
+		Sedan: '/images/categories/sedan.png',
+		Compact: '/images/categories/compact.png',
+	},
+} as const;
+
+/** Uses /cars/{slug}.jpg when it exists, else the car's current image. */
+export function withPhoto(car: Car): Car {
+	const photo = imageIfExists(`/cars/${car.slug}.jpg`);
+	return photo ? { ...car, exterior: photo } : car;
+}

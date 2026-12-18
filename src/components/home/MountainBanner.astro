@@ -1,0 +1,58 @@
+---
+/**
+ * Full-width photo banner with the catalog facts below it. Without
+ * /images/mountains.jpg it is an Ink panel with the ridge outline.
+ */
+import { CAR_CATEGORIES, cars, formatPrice } from '@/data/cars';
+import { SITE_IMAGES, imageIfExists } from '@/lib/images';
+import { INCLUDED_KM_PER_DAY } from '@/lib/withMileageAllowance';
+
+const image = imageIfExists(SITE_IMAGES.mountains);
+
+const facts = [
+	{ value: String(cars.length), label: 'cars to choose from' },
+	{ value: String(CAR_CATEGORIES.length), label: 'body types' },
+	{ value: `${INCLUDED_KM_PER_DAY} km`, label: 'included every day' },
+	{ value: formatPrice(Math.min(...cars.map((car) => car.price))), label: 'lowest daily price' },
+];
+---
+
+<section aria-labelledby="mountains-heading" class="bg-background pb-20 sm:pb-24">
+	<div class="relative isolate overflow-hidden bg-ink text-paper">
+		{
+			image ? (
+				<img src={image} alt="" loading="lazy" class="absolute inset-0 -z-20 size-full object-cover" />
+			) : (
+				<svg aria-hidden="true" class="absolute inset-x-0 bottom-0 -z-20 h-2/3 w-full text-white/10" viewBox="0 0 1440 300" preserveAspectRatio="none" fill="none">
+					<path d="M0 260 L140 170 L260 220 L400 90 L520 170 L660 60 L780 150 L900 100 L1040 190 L1180 120 L1300 200 L1440 150" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
+				</svg>
+			)
+		}
+		<div class="absolute inset-0 -z-10 bg-gradient-to-r from-ink/85 via-ink/50 to-transparent" aria-hidden="true"></div>
+		<div class="container-page space-y-6 pt-24 pb-40 sm:pt-32 sm:pb-44">
+			<h2 id="mountains-heading" class="display-lg max-w-2xl">Weekends in the mountains</h2>
+			<p class="max-w-md text-white/80">
+				Medeu, Shymbulak and Big Almaty Lake are about an hour from the city. An SUV makes the last stretch easier.
+			</p>
+			<a
+				href="/cars/?category=SUV"
+				class="inline-flex h-11 items-center justify-center rounded-sm border border-white/40 px-6 text-sm font-semibold transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper"
+			>
+				See the SUVs
+			</a>
+		</div>
+	</div>
+
+	<div class="container-page relative z-10 -mt-24">
+		<dl class="grid grid-cols-2 border bg-background shadow-sm lg:grid-cols-4">
+			{
+				facts.map((fact, index) => (
+					<div class:list={['flex flex-col-reverse gap-2 p-6 sm:p-8', index % 2 === 1 && 'border-l', index >= 2 && 'border-t lg:border-t-0', index === 2 && 'lg:border-l']}>
+						<dt class="text-sm text-muted-foreground">{fact.label}</dt>
+						<dd class="font-wide text-2xl font-semibold tabular-nums sm:text-3xl">{fact.value}</dd>
+					</div>
+				))
+			}
+		</dl>
+	</div>
+</section>

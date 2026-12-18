@@ -1,0 +1,124 @@
+---
+/**
+ * Car detail page /cars/{slug}/ (FR-09). Built statically for every car.
+ * Shows both rate strategies side by side and the disabled reservation (FR-12).
+ */
+import { ArrowLeft, CalendarCheck, Cog, Fuel, Info, Route, Users, Zap } from 'lucide-react';
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { VehicleCard } from '@/components/createVehicleCard';
+import { cars, formatPrice, type Car } from '@/data/cars';
+import { withPhoto } from '@/lib/images';
+import { TRIP_OPTIONS, rateStrategies } from '@/lib/rateStrategies';
+import { withMileageAllowance } from '@/lib/withMileageAllowance';
+
+export function getStaticPaths() {
+	return cars.map((car) => ({ params: { slug: car.slug }, props: { car } }));
+}
+
+interface Props {
+	car: Car;
+}
+
+const car = withMileageAllowance(withPhoto(Astro.props.car));
+const FuelIcon = car.fuel === 'Electric' ? Zap : Fuel;
+
+const specs = [
+	{ icon: Users, label: 'Seats', value: String(car.seats) },
+	{ icon: Cog, label: 'Transmission', value: car.transmission },
+	{ icon: FuelIcon, label: 'Fuel', value: car.fuel },
+	{ icon: Route, label: 'Mileage', value: car.includedDistance },
+];
+
+const rates = TRIP_OPTIONS.map((option) => ({ ...option, rate: rateStrategies[option.value](car.price) }));
+
+const related = cars
+	.filter((other) => other.category === car.category && other.slug !== car.slug)
+	.slice(0, 3)
+	.map(withPhoto);
+---
+
+<BaseLayout title={`${car.name} — GetCar`} description={`Rent a ${car.name} in Almaty from ${formatPrice(car.price)} a day.`}>
+	<div class="container-page py-10 sm:py-14">
+		<a href="/cars/" class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+			<ArrowLeft aria-hidden className="size-4" />
+			All cars
+		</a>
+
+		<div class="mt-8 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
+			<div class="aspect-[8/5] overflow-hidden rounded-sm bg-paper">
+				<img src={car.exterior} alt={`${car.name}, ${car.subtitle}`} width="800" height="500" class="size-full object-cover" />
+			</div>
+
+			<div class="space-y-8">
+				<div class="space-y-3">
+					<p class="text-sm text-muted-foreground">{car.category} · {car.badge}</p>
+					<h1 class="display-lg">{car.name}</h1>
+					<p class="text-lg text-muted-foreground">{car.subtitle}</p>
+				</div>
+
+				<dl class="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-6">
+					{
+						specs.map((spec) => (
+							<div class="flex gap-3">
+								<spec.icon aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.5} />
+								<div>
+									<dt class="text-sm text-muted-foreground">{spec.label}</dt>
+									<dd class="font-medium">{spec.value}</dd>
+								</div>
+							</div>
+						))
+					}
+				</dl>
+
+				<div class="grid grid-cols-2 gap-4">
+					{
+						rates.map(({ label, rate }) => (
+							<div class="rounded-sm border p-4">
+								<p class="text-sm text-muted-foreground">{label}</p>
+								<p class="mt-1 font-wide text-2xl font-semibold tabular-nums">{formatPrice(rate.daily)}</p>
+								<p class="text-xs text-muted-foreground">{rate.label}</p>
+							</div>
+						))
+					}
+				</div>
+
+				<div class="space-y-2">
+					<button
+						type="button"
+						disabled
+						aria-describedby="reserve-note"
+						class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-ink text-sm font-semibold text-paper opacity-50"
+					>
+						<CalendarCheck aria-hidden className="size-4" />
+						Reserve online
+					</button>
+					<p id="reserve-note" class="flex items-start gap-2 text-sm text-muted-foreground">
+						<Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+						<span>
+							Online booking and payment are not available yet. To rent this car, email
+							<a href={`mailto:hello@getcar.kz?subject=${encodeURIComponent(car.name)}`} class="text-foreground underline underline-offset-4">hello@getcar.kz</a>.
+						</span>
+					</p>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	{
+		related.length > 0 && (
+			<section aria-labelledby="related-heading" class="bg-paper py-16 sm:py-20">
+				<div class="container-page">
+					<h2 id="related-heading" class="display-md">More {car.category === 'SUV' ? 'SUVs' : `${car.category.toLowerCase()} cars`}</h2>
+					<ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+						{related.map((other) => (
+							<li class="flex">
+								<VehicleCard car={other} trip="day" className="w-full" />
+							</li>
+						))}
+					</ul>
+				</div>
+			</section>
+		)
+	}
+</BaseLayout>

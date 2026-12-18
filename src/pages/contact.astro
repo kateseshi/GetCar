@@ -1,0 +1,38 @@
+---
+import { Clock, Mail, MapPin } from 'lucide-react';
+
+import PageLayout from '@/layouts/PageLayout.astro';
+
+const items = [
+	{ icon: Mail, label: 'Email', value: 'hello@getcar.kz', href: 'mailto:hello@getcar.kz' },
+	{ icon: MapPin, label: 'City', value: 'Almaty, Kazakhstan' },
+	{ icon: Clock, label: 'Opening hours', value: 'Every day, 9:00–21:00' },
+];
+---
+
+<PageLayout
+	title="Contact — GetCar"
+	heading="Contact"
+	intro="To rent a car, email us with the car, the dates and where you would like to pick it up."
+>
+	<ul class="grid max-w-4xl gap-6 sm:grid-cols-3">
+		{
+			items.map((item) => (
+				<li class="space-y-3 rounded-sm border p-6">
+					<item.icon aria-hidden className="size-6" strokeWidth={1.5} />
+					<p class="text-sm text-muted-foreground">{item.label}</p>
+					{item.href ? (
+						<a href={item.href} class="block text-lg font-medium underline underline-offset-4 hover:no-underline">
+							{item.value}
+						</a>
+					) : (
+						<p class="text-lg font-medium">{item.value}</p>
+					)}
+				</li>
+			))
+		}
+	</ul>
+	<p class="mt-10 max-w-xl text-muted-foreground">
+		There is no contact form: the site has no server yet, so nothing you type here would be sent.
+	</p>
+</PageLayout>

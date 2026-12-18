@@ -1,28 +1,38 @@
 ---
 import '@/styles/global.css';
+import Footer from '@/components/Footer.astro';
+import Header from '@/components/Header.astro';
 
 interface Props {
 	title?: string;
 	description?: string;
+	/** "overlay" puts a transparent header over a dark hero (home page). */
+	header?: 'overlay' | 'solid';
 }
 
 const {
 	title = 'GetCar — Car rental in Almaty',
 	description = 'Short-term car rental in Almaty. Browse cars, compare daily and weekly rates.',
+	header = 'solid',
 } = Astro.props;
 ---
 
-<html lang="en">
+<html lang="en" id="top">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="description" content={description} />
+		<meta name="theme-color" content="#111111" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
 	</head>
-	<body class="min-h-screen bg-background text-foreground antialiased">
-		<slot />
+	<body class="flex min-h-screen flex-col bg-background text-foreground antialiased">
+		<Header variant={header} />
+		<main id="main" class="flex-1">
+			<slot />
+		</main>
+		<Footer />
 	</body>
 </html>

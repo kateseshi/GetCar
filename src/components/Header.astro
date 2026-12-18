@@ -1,0 +1,92 @@
+---
+/**
+ * Site header (FR-01): wordmark + Cars, About, FAQ, Contact.
+ * variant="overlay" sits on top of a dark hero with light text;
+ * variant="solid" is the white bar used on every other page.
+ */
+interface Props {
+	variant?: 'overlay' | 'solid';
+}
+
+const { variant = 'solid' } = Astro.props;
+const overlay = variant === 'overlay';
+
+const links = [
+	{ href: '/cars/', label: 'Cars' },
+	{ href: '/about/', label: 'About' },
+	{ href: '/faq/', label: 'FAQ' },
+	{ href: '/contact/', label: 'Contact' },
+];
+
+const path = Astro.url.pathname.replace(/\/?$/, '/');
+const isCurrent = (href: string) => path === href || (href !== '/' && path.startsWith(href));
+---
+
+<header
+	class:list={[
+		'z-30 w-full',
+		overlay ? 'absolute inset-x-0 top-0 text-white' : 'relative border-b bg-background text-foreground',
+	]}
+>
+	<a
+		href="#main"
+		class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-sm focus:bg-background focus:px-4 focus:py-2 focus:text-foreground"
+	>
+		Skip to content
+	</a>
+	<div class="container-page flex h-16 items-center justify-between gap-6 sm:h-20">
+		<a href="/" class="font-wide text-lg font-semibold tracking-tight uppercase" aria-label="GetCar home">
+			GetCar
+		</a>
+
+		<nav aria-label="Main" class="hidden sm:block">
+			<ul class="flex items-center gap-8 text-sm">
+				{
+					links.map((link) => (
+						<li>
+							<a
+								href={link.href}
+								aria-current={isCurrent(link.href) ? 'page' : undefined}
+								class:list={[
+									'underline-offset-8 decoration-1 hover:underline aria-[current=page]:underline',
+									overlay ? 'text-white/85 hover:text-white aria-[current=page]:text-white' : 'text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground',
+								]}
+							>
+								{link.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+
+		<details class="group relative sm:hidden">
+			<summary
+				class:list={[
+					'flex cursor-pointer list-none items-center gap-2 rounded-sm px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden',
+					overlay ? 'border border-white/30' : 'border',
+				]}
+			>
+				<span class="group-open:hidden">Menu</span>
+				<span class="hidden group-open:inline">Close</span>
+			</summary>
+			<nav aria-label="Main" class="absolute top-full right-0 mt-2 w-56 rounded-sm border bg-background p-2 text-foreground shadow-lg">
+				<ul>
+					{
+						links.map((link) => (
+							<li>
+								<a
+									href={link.href}
+									aria-current={isCurrent(link.href) ? 'page' : undefined}
+									class="block rounded-sm px-3 py-2.5 text-base hover:bg-muted aria-[current=page]:font-semibold"
+								>
+									{link.label}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+		</details>
+	</div>
+</header>
