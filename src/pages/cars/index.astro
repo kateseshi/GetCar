@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ShopBrowser from '@/components/ShopBrowser';
+import { cars } from '@/data/cars';
+---
+
+<!-- Catalog page. Header, footer and final styling come in Phase 4–5 (PLAN.md). -->
+<BaseLayout title="Cars — GetCar" description="Browse rental cars in Almaty. Filter by category, compare daily and weekly rates.">
+	<main class="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
+		<header class="space-y-2">
+			<h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Our cars</h1>
+			<p class="text-muted-foreground">Pick a car for your trip around Almaty. Prices are in tenge.</p>
+		</header>
+		<ShopBrowser client:load cars={cars} />
+	</main>
+</BaseLayout>
