@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { expectAccessible } from './a11y';
+
 /** Fails the test on any console error or uncaught exception in the page. */
 function watchErrors(page: Page): string[] {
 	const errors: string[] = [];
@@ -26,6 +28,7 @@ test('home page: hero, photos and no horizontal scroll', async ({ page }, info) 
 	expect(opacity).toBe('1');
 
 	await page.screenshot({ path: shot('home', info.project.name), quality: 80 });
+	await expectAccessible(page);
 	expect(errors).toEqual([]);
 });
 
@@ -74,6 +77,7 @@ test('catalog: filter, search, empty state and Clear filters', async ({ page }, 
 
 	await expect(page.getByText('Open a car to book it online. You pay at pickup.')).toBeVisible();
 	await page.screenshot({ path: shot('catalog', info.project.name), quality: 80 });
+	await expectAccessible(page);
 	expect(errors).toEqual([]);
 });
 
@@ -93,6 +97,8 @@ test('every catalog card opens its own car page with a loaded photo', async ({ p
 		await expect(photo).toHaveAttribute('src', /^\/cars\/[a-z0-9-]+\.jpg$/);
 		expect(await photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 	}
+	// All car pages share one template, so one scan covers them.
+	await expectAccessible(page);
 });
 
 test('content pages and the 404 page load', async ({ page }) => {
@@ -103,6 +109,7 @@ test('content pages and the 404 page load', async ({ page }) => {
 	] as const) {
 		await page.goto(path);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+		await expectAccessible(page);
 	}
 	const missing = await page.goto('/no-such-page/');
 	expect(missing?.status()).toBe(404);

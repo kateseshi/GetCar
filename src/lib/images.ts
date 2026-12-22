@@ -1,6 +1,7 @@
 /**
- * Site images. Build-time only (uses node:fs): call from .astro files, never
- * from React islands. Each image has a fixed path under /public; until the
+ * Site images. Server-side only (uses node:fs): call from .astro files, never
+ * from React islands. Runs while the site builds, and per request on
+ * /book/{slug}/, where the slug is always one from the catalog. Each image has a fixed path under /public; until the
  * file exists the page falls back (to a placeholder or a drawn background),
  * so generated photos can be dropped in later without code changes.
  * Prompts for every file are in docs/image-prompts.md.
@@ -19,7 +20,7 @@ const publicDir = join(process.cwd(), 'public');
 
 /** Returns the URL if /public holds the file, otherwise undefined. */
 export function imageIfExists(url: string): string | undefined {
-	// eslint-disable-next-line security/detect-non-literal-fs-filename -- build time only; paths come from constants in this file
+	// eslint-disable-next-line security/detect-non-literal-fs-filename -- paths come from constants in this file and catalog slugs, never from a request
 	return existsSync(join(publicDir, url)) ? url : undefined;
 }
 

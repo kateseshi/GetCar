@@ -10,10 +10,20 @@ export async function submittedValues(request: Request, names: string[]): Promis
 	return Object.fromEntries(names.map((name) => [name, String(form?.get(name) ?? '').slice(0, 254)]));
 }
 
-/** Only same-site paths are allowed as a "next" redirect (no open redirects). */
+/** Stands in for the site's own address when resolving a "next" path. */
+const SITE = 'http://getcar.invalid';
+
+/**
+ * Only same-site paths are allowed as a "next" redirect (no open redirects).
+ * The path is resolved the way a browser would, because browsers drop tabs and
+ * line breaks and read "\" as "/": "/<tab>/evil.example" is another site.
+ */
 export function safeNext(value: string | null | undefined, fallback = '/account/'): string {
-	if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback;
-	return value;
+	if (!value?.startsWith('/') || !URL.canParse(value, SITE)) return fallback;
+	const url = new URL(value, SITE);
+	const path = url.pathname + url.search + url.hash;
+	// "/.//evil.example" stays on this site but resolves to a path that starts with "//".
+	return url.origin === SITE && !path.startsWith('//') ? path : fallback;
 }
 
 /** First message per field from a Zod input error, for <Field error=…>. */

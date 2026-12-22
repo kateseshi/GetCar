@@ -61,12 +61,12 @@ const related = cars
 				<dl class="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-6">
 					{
 						specs.map((spec) => (
-							<div class="flex gap-3">
-								<spec.icon aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.5} />
-								<div>
-									<dt class="text-sm text-muted-foreground">{spec.label}</dt>
-									<dd class="font-medium">{spec.value}</dd>
-								</div>
+							<div class="relative pl-8">
+								<dt class="text-sm text-muted-foreground">
+									<spec.icon aria-hidden className="absolute top-0.5 left-0 size-5 text-foreground" strokeWidth={1.5} />
+									{spec.label}
+								</dt>
+								<dd class="font-medium">{spec.value}</dd>
 							</div>
 						))
 					}

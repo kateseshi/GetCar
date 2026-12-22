@@ -75,28 +75,30 @@ export default function RateCalculator({ cars, initialSlug }: { cars: RateCalcul
 				</div>
 			</div>
 
-			<dl aria-live="polite" className="grid content-start gap-5 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-12">
-				<div>
-					<dt className="text-sm text-muted-foreground">Price per day</dt>
-					<dd className="font-display text-4xl text-gold tabular-nums">{formatPrice(rate.daily)}</dd>
-				</div>
-				<div>
-					<dt className="text-sm text-muted-foreground">
-						Total for {days} {days === 1 ? 'day' : 'days'}
-					</dt>
-					<dd className="text-xl font-semibold tabular-nums">{formatPrice(total)}</dd>
-				</div>
-				<div>
-					<dt className="text-sm text-muted-foreground">Saved compared with the daily rate</dt>
-					<dd className="text-xl font-semibold tabular-nums">{saving > 0 ? formatPrice(saving) : '—'}</dd>
-				</div>
+			<div className="grid content-start gap-5 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-12">
+				<dl aria-live="polite" className="grid gap-5">
+					<div>
+						<dt className="text-sm text-muted-foreground">Price per day</dt>
+						<dd className="font-display text-4xl text-gold tabular-nums">{formatPrice(rate.daily)}</dd>
+					</div>
+					<div>
+						<dt className="text-sm text-muted-foreground">
+							Total for {days} {days === 1 ? 'day' : 'days'}
+						</dt>
+						<dd className="text-xl font-semibold tabular-nums">{formatPrice(total)}</dd>
+					</div>
+					<div>
+						<dt className="text-sm text-muted-foreground">Saved compared with the daily rate</dt>
+						<dd className="text-xl font-semibold tabular-nums">{saving > 0 ? formatPrice(saving) : '—'}</dd>
+					</div>
+				</dl>
 				<a
 					href={`/cars/${car.slug}/`}
 					className="w-fit text-sm font-medium underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 				>
 					See the {car.name}
 				</a>
-			</dl>
+			</div>
 		</div>
 	);
 }

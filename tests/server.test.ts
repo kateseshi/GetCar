@@ -245,6 +245,14 @@ describe('safe redirects', () => {
 		expect(safeNext('https://evil.example/')).toBe('/account/');
 		expect(safeNext('//evil.example/')).toBe('/account/');
 		expect(safeNext('/\\evil.example')).toBe('/account/');
+		// Browsers drop tabs and line breaks, which turns these into "//evil.example".
+		expect(safeNext('/\t/evil.example')).toBe('/account/');
+		expect(safeNext('/\n/evil.example')).toBe('/account/');
+		expect(safeNext('/\r\n/evil.example')).toBe('/account/');
+		expect(safeNext('/.//evil.example')).toBe('/account/');
+		expect(safeNext('//')).toBe('/account/');
+		// Query strings and anchors survive.
+		expect(safeNext('/cars/?category=SUV&trip=week#top')).toBe('/cars/?category=SUV&trip=week#top');
 		expect(safeNext(null)).toBe('/account/');
 		expect(safeNext('', '/')).toBe('/');
 	});

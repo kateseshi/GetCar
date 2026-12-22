@@ -1,8 +1,9 @@
 /**
  * GetCar catalog data (spec §5.1–5.2).
  *
- * There is no database in this version: the catalog is a typed, read-only
- * array that pages pass to <ShopBrowser cars={cars} /> through props.
+ * The catalog is a typed, read-only array that pages pass to
+ * <ShopBrowser cars={cars} /> through props. Accounts and bookings live in the
+ * SQLite database (src/lib/server/db.ts), which refers to cars by slug.
  * A luxury-only fleet. Prices are illustrative daily rates in tenge (KZT).
  */
 

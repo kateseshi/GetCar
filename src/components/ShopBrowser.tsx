@@ -191,13 +191,16 @@ export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 
 			{/* Results (FR-02) or empty state (FR-10, FR-11) */}
 			{results.length > 0 ? (
-				<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-					{results.map((car) => (
-						<li key={car.slug} className="flex">
-							<VehicleCard car={car} trip={trip} className="w-full" />
-						</li>
-					))}
-				</ul>
+				<>
+					<h2 className="sr-only">Results</h2>
+					<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+						{results.map((car) => (
+							<li key={car.slug} className="flex">
+								<VehicleCard car={car} trip={trip} className="w-full" />
+							</li>
+						))}
+					</ul>
+				</>
 			) : (
 				<div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
 					<SearchX aria-hidden className="size-10 text-muted-foreground" />

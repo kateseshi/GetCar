@@ -108,19 +108,35 @@ const memberSince = formatDisplayDate(user.createdAt.slice(0, 10));
 														{booking.days === 1 ? 'day' : 'days'} · {formatPrice(booking.dailyRate)} a day
 													</p>
 												</div>
-												<div class="flex items-center gap-4 sm:justify-end">
+												<div class="flex items-center justify-between gap-4 sm:justify-end">
 													<p class="font-display text-2xl text-gold tabular-nums">{formatPrice(booking.total)}</p>
 													{booking.status === 'confirmed' && booking.startDate > today && (
-														<form method="POST" action={actions.cancelBooking}>
-															<input type="hidden" name="id" value={booking.id} />
-															<button
-																type="submit"
-																class="inline-flex h-10 items-center rounded-full border border-white/15 px-4 text-sm hover:border-red-400/60 hover:text-red-200"
-																aria-label={`Cancel the ${booking.carName} booking from ${formatDisplayDate(booking.startDate)}`}
+														<details name="cancel-booking" class="group relative">
+															{/* Two steps, because a cancelled booking can't be restored. <details> works without JavaScript. */}
+															<summary class="flex h-10 cursor-pointer list-none items-center rounded-full border border-white/15 px-4 text-sm whitespace-nowrap hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
+																<span class="group-open:hidden">
+																	Cancel<span class="sr-only"> the {booking.carName} booking from {formatDisplayDate(booking.startDate)}</span>
+																</span>
+																<span class="hidden group-open:inline">Keep booking</span>
+															</summary>
+															<form
+																method="POST"
+																action={actions.cancelBooking}
+																class="absolute top-full right-0 z-10 mt-2 w-72 space-y-4 rounded-2xl border bg-raised p-5 shadow-2xl"
 															>
-																Cancel
-															</button>
-														</form>
+																<input type="hidden" name="id" value={booking.id} />
+																<p class="text-sm">
+																	Cancel the {booking.carName} from {formatDisplayDate(booking.startDate)} to{' '}
+																	{formatDisplayDate(booking.endDate)}? This can’t be undone.
+																</p>
+																<button
+																	type="submit"
+																	class="inline-flex h-11 w-full items-center justify-center rounded-full border border-red-400/60 bg-red-500/10 px-4 text-sm font-semibold text-red-200 hover:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
+																>
+																	Yes, cancel booking
+																</button>
+															</form>
+														</details>
 													)}
 												</div>
 											</li>

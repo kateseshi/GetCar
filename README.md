@@ -39,12 +39,13 @@ npm run check       # type-check (astro check)
 npm run lint        # ESLint, including security rules
 npm test            # unit and component tests (Vitest)
 npm run coverage    # tests with coverage; fails below 80%
-npm run e2e         # build, then browser tests (Playwright)
+npm run e2e         # build, then browser and accessibility tests (Playwright, axe)
 ```
 
 Results at hand-in: 64 unit and component tests and 24 browser tests pass
 (Chromium, WebKit and iPhone-sized WebKit), coverage 93% of statements,
-0 ESLint problems, 0 Semgrep findings, 0 `npm audit` vulnerabilities.
+0 ESLint problems, 0 Semgrep findings, 0 `npm audit` vulnerabilities,
+0 axe accessibility problems.
 Firefox could not be started on the test PC.
 
 ## Where the design patterns are
