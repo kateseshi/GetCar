@@ -1,14 +1,17 @@
 ---
 /**
  * Car detail page /cars/{slug}/ (FR-09). Built statically for every car.
- * Shows both rate strategies side by side and links to booking (/book/{slug}/).
+ * Shows both rate strategies side by side, when the car is booked (live, from the
+ * CarAvailability island) and links to booking (/book/{slug}/).
  */
 import { ArrowLeft, CalendarCheck, Cog, Fuel, Info, Route, Users, Zap } from 'lucide-react';
 
 
+import CarAvailability from '@/components/CarAvailability';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { VehicleCard } from '@/components/createVehicleCard';
 import { cars, formatPrice, type Car } from '@/data/cars';
+import { OFFICE_ADDRESS, OFFICE_MAP } from '@/data/office';
 import { withPhoto } from '@/lib/images';
 import { TRIP_OPTIONS, rateStrategies } from '@/lib/rateStrategies';
 import { withMileageAllowance } from '@/lib/withMileageAllowance';
@@ -22,6 +25,8 @@ interface Props {
 }
 
 const car = withMileageAllowance(withPhoto(Astro.props.car));
+// Preview apps can't show the SVG placeholder: without a photo, the page keeps the GetCar picture.
+const picture = car.exterior.endsWith('.jpg') ? { src: car.exterior, width: 1400, height: 875, alt: car.name } : undefined;
 const FuelIcon = car.fuel === 'Electric' ? Zap : Fuel;
 
 const specs = [
@@ -39,19 +44,20 @@ const related = cars
 	.map(withPhoto);
 ---
 
-<BaseLayout title={`${car.name} — GetCar`} description={`Rent a ${car.name} in Almaty from ${formatPrice(car.price)} a day.`}>
+<BaseLayout title={`${car.name} — GetCar`} description={`Rent a ${car.name} in Almaty from ${formatPrice(car.price)} a day.`} picture={picture}>
 	<div class="container-page py-10 sm:py-14">
 		<a href="/cars/" class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
 			<ArrowLeft aria-hidden className="size-4" />
 			All cars
 		</a>
 
-		<div class="mt-8 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
+		{/* On wide screens the calendar sits under the photo; on phones it comes after "Book this car". */}
+		<div class="mt-8 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-16">
 			<div class="aspect-[8/5] overflow-hidden rounded-2xl border bg-raised">
 				<img src={car.exterior} alt={`${car.name}, ${car.subtitle}`} width="800" height="500" class="size-full object-cover" />
 			</div>
 
-			<div class="space-y-8">
+			<div class="space-y-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">
 				<div class="space-y-3">
 					<p class="text-sm text-muted-foreground">{car.category} · {car.badge}</p>
 					<h1 class="display-lg">{car.name}</h1>
@@ -95,10 +101,18 @@ const related = cars
 					</a>
 					<p id="reserve-note" class="flex items-start gap-2 text-sm text-muted-foreground">
 						<Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-						<span>Choose your dates and confirm. You pay at pickup in Almaty; nothing is charged online.</span>
+						<span>
+							Choose your dates and confirm. You pick up the car at{' '}
+							<a href={OFFICE_MAP} class="text-gold underline underline-offset-4 hover:no-underline">{OFFICE_ADDRESS}</a>, and pay online or there.
+						</span>
 					</p>
 				</div>
 			</div>
+
+			<section aria-labelledby="availability-heading" class="space-y-3">
+				<h2 id="availability-heading" class="display-md">Availability</h2>
+				<CarAvailability client:load slug={car.slug} />
+			</section>
 		</div>
 	</div>
 

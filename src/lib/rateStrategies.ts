@@ -38,3 +38,10 @@ export const TRIP_OPTIONS: readonly { value: Trip; label: string }[] = [
 	{ value: 'day', label: '1 day' },
 	{ value: 'week', label: '7 days' },
 ];
+
+/**
+ * Is this text a trip length we offer? Used for values from links and controls.
+ * Compares with the list: `value in rateStrategies` would also accept "toString".
+ */
+export const isTrip = (value: string): value is Trip =>
+	TRIP_OPTIONS.some((option) => option.value === value);

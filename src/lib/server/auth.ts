@@ -19,14 +19,19 @@ export interface User {
 	email: string;
 	name: string;
 	phone: string;
+	/** Admins can open /admin/. Set with scripts/make-admin.mjs, never through the website. */
+	role: Role;
 	createdAt: string;
 }
+
+export type Role = 'user' | 'admin';
 
 interface UserRow {
 	user_id: number;
 	email: string;
 	name: string;
 	phone: string;
+	role: Role;
 	password_hash: string;
 	created_at: string;
 }
@@ -36,6 +41,7 @@ const toUser = (row: UserRow): User => ({
 	email: row.email,
 	name: row.name,
 	phone: row.phone,
+	role: row.role,
 	createdAt: row.created_at,
 });
 
@@ -108,13 +114,18 @@ export function updateProfile(userId: number, input: { name: string; phone: stri
 	return toUser(row);
 }
 
-/** Changes the password if the current one is right, and signs out every other session. */
-export function changePassword(userId: number, current: string, next: string, keepTokenHash?: string): boolean {
-	const db = getDb();
-	const row = db.prepare('SELECT password_hash FROM users WHERE user_id = ?').get(userId) as
+/** True when this is the user's password. */
+export function isPasswordOf(userId: number, password: string): boolean {
+	const row = getDb().prepare('SELECT password_hash FROM users WHERE user_id = ?').get(userId) as
 		| Pick<UserRow, 'password_hash'>
 		| undefined;
-	if (!row || !verifyPassword(current, row.password_hash)) return false;
+	return row !== undefined && verifyPassword(password, row.password_hash);
+}
+
+/** Changes the password if the current one is right, and signs out every other session. */
+export function changePassword(userId: number, current: string, next: string, keepTokenHash?: string): boolean {
+	if (!isPasswordOf(userId, current)) return false;
+	const db = getDb();
 	db.prepare('UPDATE users SET password_hash = ? WHERE user_id = ?').run(hashPassword(next), userId);
 	db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(userId, keepTokenHash ?? '');
 	return true;
@@ -167,10 +178,16 @@ export function isLoginBlocked(email: string, ip: string, now = Date.now()): boo
 }
 
 export function recordLoginFailure(email: string, ip: string, now = Date.now()): void {
-	for (const key of [`email:${normalizeEmail(email)}`, `ip:${ip}`]) {
-		failures.set(key, [...recent(key, now), now]);
-	}
+	const keys = [`email:${normalizeEmail(email)}`, `ip:${ip}`];
+	for (const key of keys) failures.set(key, [...recent(key, now), now]);
+	// Forget the email and address as soon as they no longer count, as the privacy page says.
+	setTimeout(() => {
+		for (const key of keys) if (recent(key, Date.now()).length === 0) failures.delete(key);
+	}, WINDOW_MS).unref();
 }
+
+/** How many emails and addresses are remembered right now. Tests only. */
+export const rememberedFailures = (): number => failures.size;
 
 export function clearLoginFailures(email: string): void {
 	failures.delete(`email:${normalizeEmail(email)}`);

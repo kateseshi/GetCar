@@ -8,3 +8,9 @@ export async function expectAccessible(page: Page): Promise<void> {
 		.analyze();
 	expect(violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
 }
+
+/** Fails the test if the page is wider than the screen, so that a phone would scroll sideways. */
+export async function expectFitsWidth(page: Page): Promise<void> {
+	const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+	expect(content).toBeLessThanOrEqual(screen);
+}

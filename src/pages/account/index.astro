@@ -1,20 +1,27 @@
 ---
-/** /account/ — profile, bookings and password. Signed-in users only. */
+/** /account/ — bookings, profile, password and deleting the account. Signed-in users only. */
 import { actions } from 'astro:actions';
 
 import Field from '@/components/account/Field.astro';
 import FormMessage from '@/components/account/FormMessage.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { formatPrice } from '@/data/cars';
-import { formatDisplayDate, todayInAlmaty } from '@/lib/booking';
+import { OFFICE_ADDRESS, OFFICE_MAP, OFFICE_OPEN } from '@/data/office';
+import { bookingStage, formatDayOf, formatDisplayDate, todayInAlmaty } from '@/lib/booking';
 import { PASSWORD_MIN_LENGTH, getUserById } from '@/lib/server/auth';
+import { isUnderWay } from '@/lib/server/deleteAccount';
 import { fieldErrors, formError } from '@/lib/server/forms';
-import { listReservations } from '@/lib/server/reservations';
+import { paymentText, refundText, settleUnfinished } from '@/lib/server/payments';
+import { listReservations, type Reservation } from '@/lib/server/reservations';
 
 export const prerender = false;
 
 const signedIn = Astro.locals.user;
 if (!signedIn) return Astro.redirect('/login/?next=%2Faccount%2F');
+
+// First, because after a deletion there is no user left to show. "#top", or the browser would keep "#delete".
+const removal = Astro.getActionResult(actions.deleteAccount);
+if (removal && !removal.error) return Astro.redirect('/login/?deleted=1#top');
 
 const profile = Astro.getActionResult(actions.updateProfile);
 const password = Astro.getActionResult(actions.changePassword);
@@ -22,24 +29,40 @@ const cancel = Astro.getActionResult(actions.cancelBooking);
 
 // Re-read the user so a just-saved profile shows straight away.
 const user = getUserById(signedIn.id) ?? signedIn;
-const bookedId = Number(Astro.url.searchParams.get('booked')) || null;
+const params = Astro.url.searchParams;
 
 const today = todayInAlmaty();
+await settleUnfinished({ user: user.id });
 const bookings = listReservations(user.id);
-const upcoming = bookings.filter((booking) => booking.status === 'confirmed' && booking.endDate > today);
-const past = bookings.filter((booking) => !upcoming.includes(booking));
+/** The booking that was just made or paid. */
+const booked = bookings.find((booking) => String(booking.id) === params.get('booked'));
+const paid = bookings.find((booking) => String(booking.id) === params.get('paid') && booking.payment === 'paid');
+const isCurrent = (booking: Reservation) => ['upcoming', 'out'].includes(bookingStage(booking, today));
+const current = bookings.filter(isCurrent);
+const past = bookings.filter((booking) => !isCurrent(booking));
+
+function stageText(booking: Reservation): string {
+	const stage = bookingStage(booking, today);
+	if (stage === 'upcoming') return 'Confirmed';
+	if (stage === 'out') return 'In progress';
+	return stage === 'cancelled' ? 'Cancelled' : 'Completed';
+}
 
 const profileErrors = fieldErrors(profile?.error);
 const passwordErrors = fieldErrors(password?.error);
-const memberSince = formatDisplayDate(user.createdAt.slice(0, 10));
+const removalErrors = fieldErrors(removal?.error);
+const underWay = current.some((booking) => isUnderWay(booking, today));
+const deletionCancels =
+	current.length > 0 &&
+	`${current.length === 1 ? 'Your upcoming booking is' : `Your ${current.length} upcoming bookings are`} cancelled${current.some((booking) => booking.payment === 'paid') ? ', and what you paid online goes back to your card' : ''}.`;
 ---
 
-<BaseLayout title="My account — GetCar">
+<BaseLayout title="My account — GetCar" noindex>
 	<div class="bg-surface">
 		<div class="container-page flex flex-col gap-6 py-12 sm:flex-row sm:items-end sm:justify-between sm:py-16">
 			<div class="space-y-3">
 				<h1 class="display-xl">Hello, {user.name.split(' ')[0]}</h1>
-				<p class="text-muted-foreground">{user.email} · member since {memberSince}</p>
+				<p class="text-muted-foreground">{user.email} · member since {formatDayOf(user.createdAt)}</p>
 			</div>
 			<form method="POST" action={`/logout/${actions.logout}`}>
 				<button type="submit" class="inline-flex h-11 items-center rounded-full border border-white/15 px-6 text-sm font-semibold hover:bg-white/5">
@@ -58,8 +81,9 @@ const memberSince = formatDisplayDate(user.createdAt.slice(0, 10));
 				</a>
 			</div>
 
-			{bookedId && <FormMessage tone="success" message="Your booking is confirmed. We sent you a notification with the details." />}
-			{cancel && !cancel.error && <FormMessage tone="success" message="The booking is cancelled. Nothing was charged." />}
+			{booked && <FormMessage tone="success" message="Your booking is confirmed. We sent you a notification with the details." />}
+			{paid && <FormMessage tone="success" message={`You paid for the ${paid.carName}. There is nothing left to pay at pickup.`} />}
+			{cancel?.data && <FormMessage tone="success" message={`The booking is cancelled. ${refundText(cancel.data.payment)}`} />}
 			<FormMessage tone="error" message={formError(cancel?.error)} />
 
 			{
@@ -74,19 +98,24 @@ const memberSince = formatDisplayDate(user.createdAt.slice(0, 10));
 				) : (
 					<div class="space-y-8">
 						{[
-							{ title: 'Upcoming', list: upcoming },
+							{ title: 'Current and upcoming', list: current },
 							{ title: 'Past and cancelled', list: past },
 						]
 							.filter((group) => group.list.length > 0)
 							.map((group) => (
 								<div class="space-y-3">
 									<h3 class="text-sm font-semibold text-muted-foreground">{group.title}</h3>
+									{group.list === current && (
+										<p class="text-sm">
+											Pickup and return at <a href={OFFICE_MAP} class="text-gold underline underline-offset-4 hover:no-underline">{OFFICE_ADDRESS}</a>, {OFFICE_OPEN}.
+										</p>
+									)}
 									<ul class="grid gap-3">
 										{group.list.map((booking) => (
 											<li
 												class:list={[
-													'flex flex-col gap-4 rounded-2xl border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between',
-													booking.id === bookedId && 'border-gold/60',
+													'relative flex flex-col gap-4 rounded-2xl border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between',
+													(booking === booked || booking === paid) && 'border-gold/60',
 												]}
 											>
 												<div class="space-y-1">
@@ -100,19 +129,29 @@ const memberSince = formatDisplayDate(user.createdAt.slice(0, 10));
 																booking.status === 'confirmed' ? 'bg-gold/15 text-gold' : 'bg-white/10 text-muted-foreground',
 															]}
 														>
-															{booking.status === 'confirmed' ? (booking.endDate > today ? 'Confirmed' : 'Completed') : 'Cancelled'}
+															{stageText(booking)}
 														</span>
 													</p>
 													<p class="text-sm text-muted-foreground">
 														{formatDisplayDate(booking.startDate)} → {formatDisplayDate(booking.endDate)} · {booking.days}{' '}
 														{booking.days === 1 ? 'day' : 'days'} · {formatPrice(booking.dailyRate)} a day
 													</p>
+													<p class="text-sm">{paymentText(booking.payment, bookingStage(booking, today))}</p>
 												</div>
-												<div class="flex items-center justify-between gap-4 sm:justify-end">
+												<div class="flex flex-wrap items-center gap-x-4 gap-y-3 sm:justify-end">
 													<p class="font-display text-2xl text-gold tabular-nums">{formatPrice(booking.total)}</p>
+													{bookingStage(booking, today) === 'upcoming' && booking.payment !== 'paid' && (
+														<a
+															href={`/pay/${booking.id}/`}
+															class="inline-flex h-10 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold whitespace-nowrap text-gold hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+														>
+															Pay online<span class="sr-only"> for the {booking.carName} booking from {formatDisplayDate(booking.startDate)}</span>
+														</a>
+													)}
 													{booking.status === 'confirmed' && booking.startDate > today && (
-														<details name="cancel-booking" class="group relative">
-															{/* Two steps, because a cancelled booking can't be restored. <details> works without JavaScript. */}
+														<details name="cancel-booking" class="group sm:relative">
+															{/* Two steps, because a cancelled booking can't be restored. <details> works without JavaScript.
+															    The question opens under the whole card on phones and under the button on wider screens. */}
 															<summary class="flex h-10 cursor-pointer list-none items-center rounded-full border border-white/15 px-4 text-sm whitespace-nowrap hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
 																<span class="group-open:hidden">
 																	Cancel<span class="sr-only"> the {booking.carName} booking from {formatDisplayDate(booking.startDate)}</span>
@@ -122,12 +161,12 @@ const memberSince = formatDisplayDate(user.createdAt.slice(0, 10));
 															<form
 																method="POST"
 																action={actions.cancelBooking}
-																class="absolute top-full right-0 z-10 mt-2 w-72 space-y-4 rounded-2xl border bg-raised p-5 shadow-2xl"
+																class="absolute inset-x-5 top-full z-10 mt-2 space-y-4 rounded-2xl border bg-raised p-5 shadow-2xl sm:right-0 sm:left-auto sm:w-72"
 															>
 																<input type="hidden" name="id" value={booking.id} />
 																<p class="text-sm">
 																	Cancel the {booking.carName} from {formatDisplayDate(booking.startDate)} to{' '}
-																	{formatDisplayDate(booking.endDate)}? This can’t be undone.
+																	{formatDisplayDate(booking.endDate)}? {booking.payment === 'paid' && 'Your money goes back to your card. '}This can’t be undone.
 																</p>
 																<button
 																	type="submit"
@@ -190,5 +229,48 @@ const memberSince = formatDisplayDate(user.createdAt.slice(0, 10));
 				</form>
 			</section>
 		</div>
+
+		<section id="delete" aria-labelledby="delete-heading" class="scroll-mt-28 space-y-5 border-t pt-12">
+			<h2 id="delete-heading" class="display-md">Delete account</h2>
+			{
+				underWay ? (
+					<p class="max-w-prose text-sm text-muted-foreground">
+						You have a rental under way. You can delete your account once it is over.
+					</p>
+				) : (
+					<>
+						<p class="max-w-prose text-sm text-muted-foreground">
+							This removes your profile, bookings, payments and notifications for good. {deletionCancels}{' '}
+							<a href="/privacy/" class="text-gold underline underline-offset-4 hover:no-underline">What we store about you</a>
+						</p>
+						<details class="group max-w-md" open={Boolean(removal?.error)}>
+							<summary class="inline-flex h-11 cursor-pointer list-none items-center rounded-full border border-white/15 px-6 text-sm font-semibold hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
+								<span class="group-open:hidden">Delete my account</span>
+								<span class="hidden group-open:inline">Keep my account</span>
+							</summary>
+							{/* "#delete" brings the visitor back to this form when something is wrong. */}
+							<form method="POST" action={`${actions.deleteAccount}#delete`} class="mt-5 space-y-5" novalidate>
+								<FormMessage tone="error" message={formError(removal?.error)} />
+								<Field
+									name="password"
+									label="Your password"
+									type="password"
+									autocomplete="current-password"
+									required
+									hint="To make sure it’s you. This can’t be undone."
+									error={removalErrors.password}
+								/>
+								<button
+									type="submit"
+									class="inline-flex h-11 items-center justify-center rounded-full border border-red-400/60 bg-red-500/10 px-6 text-sm font-semibold text-red-200 hover:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
+								>
+									Delete account for good
+								</button>
+							</form>
+						</details>
+					</>
+				)
+			}
+		</section>
 	</div>
 </BaseLayout>

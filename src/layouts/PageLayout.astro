@@ -7,12 +7,14 @@ interface Props {
 	heading: string;
 	intro?: string;
 	description?: string;
+	/** Keeps the page out of search results. */
+	noindex?: boolean;
 }
 
-const { title, heading, intro, description } = Astro.props;
+const { title, heading, intro, description, noindex } = Astro.props;
 ---
 
-<BaseLayout title={title} description={description ?? intro}>
+<BaseLayout title={title} description={description ?? intro} noindex={noindex}>
 	<div class="bg-surface">
 		<div class="container-page space-y-4 py-14 sm:py-20">
 			<h1 class="display-xl">{heading}</h1>

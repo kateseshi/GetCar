@@ -1,0 +1,82 @@
+---
+/** What GetCar stores about people. Keep it true: change it together with the code. */
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SESSION_COOKIE, SESSION_DAYS } from '@/lib/server/auth';
+
+const stored = [
+	{ what: 'Name, email and phone', why: 'To sign you in and to reach you about a booking. The phone number is optional.' },
+	{ what: 'Password', why: 'Only as a one-way code (a hash). Nobody can read your password from it, and neither can we.' },
+	{ what: 'Bookings', why: 'The car, the dates, the price, and when the car was picked up and returned. Cancelled bookings stay in your history.' },
+	{ what: 'Payments', why: 'The amount, the time and whether it went through. Card numbers are typed on the bank’s page and never reach GetCar.' },
+	{ what: 'Notifications', why: 'The messages you see under the bell.' },
+];
+const link = 'text-gold underline underline-offset-4 hover:no-underline';
+---
+
+<PageLayout
+	title="Privacy — GetCar"
+	heading="Privacy"
+	intro="What GetCar stores about you, why, and how to delete it."
+>
+	<div class="max-w-prose space-y-12">
+		<section class="space-y-5">
+			<h2 class="display-md">What we store</h2>
+			<p>You can look around without an account, and then we store nothing about you. With an account, we store:</p>
+			<dl class="divide-y border-y">
+				{
+					stored.map(({ what, why }) => (
+						<div class="grid gap-1 py-4 sm:grid-cols-[11rem_1fr] sm:gap-6">
+							<dt class="font-medium">{what}</dt>
+							<dd class="text-muted-foreground">{why}</dd>
+						</div>
+					))
+				}
+			</dl>
+		</section>
+
+		<section class="space-y-4">
+			<h2 class="display-md">Who can see it</h2>
+			<p class="text-muted-foreground">
+				GetCar staff see your name, email, phone number and bookings, so they can hand over the car. Other visitors only see on which days a
+				car is booked, never by whom.
+			</p>
+			<p class="text-muted-foreground">
+				If you pay on Halyk Bank’s test page, the bank gets the amount and a payment number from us, but not your name, email or phone
+				number. The map on the <a href="/contact/" class={link}>Contact</a> page comes from OpenStreetMap, which sees your IP address when
+				the map loads.
+			</p>
+			<p class="text-muted-foreground">We don’t sell your data, show ads or use tracking tools.</p>
+		</section>
+
+		<section class="space-y-4">
+			<h2 class="display-md">Cookies</h2>
+			<p class="text-muted-foreground">
+				There is one cookie, <code class="text-sm text-cream">{SESSION_COOKIE}</code>. It keeps you signed in for up to {SESSION_DAYS} days
+				and disappears when you sign out.
+			</p>
+		</section>
+
+		<section class="space-y-4">
+			<h2 class="display-md">Failed sign-ins</h2>
+			<p class="text-muted-foreground">
+				After a wrong password, the server remembers the email and the IP address for 15 minutes, to stop people from guessing passwords.
+				This is never written to the database.
+			</p>
+		</section>
+
+		<section class="space-y-4">
+			<h2 class="display-md">Changing or deleting your data</h2>
+			<p class="text-muted-foreground">
+				You can change your name and phone number in <a href="/account/" class={link}>My account</a>, and delete the account at the bottom
+				of the same page. That removes everything listed above at once. Only a rental that is under way has to end first.
+			</p>
+			<p class="text-muted-foreground">
+				Questions? Write to <a href="mailto:hello@getcar.kz" class={link}>hello@getcar.kz</a>.
+			</p>
+		</section>
+
+		<p class="rounded-2xl border bg-surface p-5 text-sm text-muted-foreground">
+			GetCar is a university project, not a real rental company. If you try it out, use a password that you don’t use anywhere else.
+		</p>
+	</div>
+</PageLayout>

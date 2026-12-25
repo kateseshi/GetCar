@@ -60,6 +60,10 @@ export function quote(basePrice: number, days: number): Quote {
 	return { days, trip, dailyRate, total, saving: basePrice * days - total };
 }
 
+/** When the customer pays. Paying online is always optional. */
+export const PAY_CHOICES = ['pickup', 'online'] as const;
+export type PayChoice = (typeof PAY_CHOICES)[number];
+
 export type DateProblem =
 	| 'invalid'
 	| 'in-the-past'
@@ -85,6 +89,19 @@ export function checkDates(start: string, end: string, today: string): DateProbl
 	return null;
 }
 
+/** Where a booking is now. Staff record the handover and the return on /admin/. */
+export type BookingStage = 'upcoming' | 'out' | 'returned' | 'ended' | 'cancelled';
+
+export function bookingStage(
+	booking: { status: 'confirmed' | 'cancelled'; endDate: string; pickedUpAt: string | null; returnedAt: string | null },
+	today: string,
+): BookingStage {
+	if (booking.status === 'cancelled') return 'cancelled';
+	if (booking.returnedAt) return 'returned';
+	if (booking.pickedUpAt) return 'out';
+	return booking.endDate > today ? 'upcoming' : 'ended';
+}
+
 /** "18 Dec 2026" */
 export function formatDisplayDate(value: string): string {
 	const date = parseDate(value);
@@ -92,3 +109,6 @@ export function formatDisplayDate(value: string): string {
 		? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date)
 		: value;
 }
+
+/** The day in Almaty on which something happened. After midnight there, it is still yesterday in UTC. */
+export const formatDayOf = (moment: string): string => formatDisplayDate(todayInAlmaty(new Date(moment)));

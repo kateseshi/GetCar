@@ -20,10 +20,13 @@ const values = await submittedValues(Astro.request, ["email"]);
 // Keep ?next= when the form posts back to this page.
 const formAction = `${actions.login}&next=${encodeURIComponent(next)}`;
 const signupHref = `/signup/?next=${encodeURIComponent(next)}`;
+// Set by /account/ after an account was deleted.
+const deleted = !result && Astro.url.searchParams.has('deleted');
 ---
 
-<PageLayout title="Sign in — GetCar" heading="Sign in" intro="Sign in to book a car and see your bookings.">
+<PageLayout noindex title="Sign in — GetCar" heading="Sign in" intro="Sign in to book a car and see your bookings.">
 	<form method="POST" action={formAction} class="max-w-md space-y-5" novalidate>
+		{deleted && <FormMessage tone="success" message="Your account is deleted, with your bookings, payments and notifications." />}
 		<FormMessage tone="error" message={formError(result?.error)} />
 		<Field name="email" value={values.email} label="Email" type="email" autocomplete="email" required error={errors.email} />
 		<Field name="password" label="Password" type="password" autocomplete="current-password" required error={errors.password} />

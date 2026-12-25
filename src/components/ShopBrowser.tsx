@@ -4,6 +4,7 @@
  * Flow (spec §3.4): a control publishes a FilterEvent to the shared
  * GetCarEventHub (Singleton); this component is subscribed (Observer) and
  * re-renders with the new filter. Sorting is separate local state.
+ * The address bar is another listener, added by the page (see lib/urlSync).
  * Everything runs on the client; the cars array is never changed.
  * Booking happens per car, on /book/{slug}/ (see BookingForm).
  */
@@ -26,15 +27,14 @@ import {
 	type SortOrder,
 } from '@/lib/catalog';
 import { DEFAULT_FILTER, GetCarEventHub, type FilterEvent } from '@/lib/eventHub';
-import { TRIP_OPTIONS, rateStrategies, type Trip } from '@/lib/rateStrategies';
+import { TRIP_OPTIONS, isTrip } from '@/lib/rateStrategies';
+import { readFilter } from '@/lib/urlSync';
 
 export interface ShopBrowserProps {
 	cars: readonly Car[];
 	/** Starting filter, e.g. a category picked from a link. Defaults to all cars, 1 day. */
 	initialFilter?: Partial<FilterEvent>;
 }
-
-const isTrip = (value: string): value is Trip => value in rateStrategies;
 
 export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 	const hub = GetCarEventHub.shared();
@@ -44,19 +44,12 @@ export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 	// Observer: subscribe once; the returned unsubscribe runs on unmount.
 	useEffect(() => hub.subscribe(setObserverState), [hub]);
 
-	// Links and the home search panel open the catalog pre-filtered:
+	// Links, a refresh and the home search panel open the catalog pre-filtered:
 	// /cars/?category=SUV&trip=week&q=cullinan
 	useEffect(() => {
-		const params = new URLSearchParams(window.location.search);
-		const change: { -readonly [K in keyof FilterEvent]?: FilterEvent[K] } = {};
-		const category = params.get('category');
-		const trip = params.get('trip');
-		const q = params.get('q');
-		if (category && isCategoryFilter(category)) change.category = category;
-		if (trip && isTrip(trip)) change.trip = trip;
-		if (q) change.query = q.slice(0, 100);
-		if (Object.keys(change).length > 0) {
-			hub.publish({ ...DEFAULT_FILTER, ...initialFilter, ...change });
+		const linked = readFilter(window.location.search);
+		if (Object.keys(linked).length > 0) {
+			hub.publish({ ...DEFAULT_FILTER, ...initialFilter, ...linked });
 		}
 		// Runs once on mount, after the subscription above.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,7 +178,7 @@ export default function ShopBrowser({ cars, initialFilter }: ShopBrowserProps) {
 
 				<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
 					<Info aria-hidden className="size-3.5 shrink-0" />
-					Open a car to book it online. You pay at pickup.
+					Open a car to book it. You can pay online or at pickup.
 				</p>
 			</div>
 

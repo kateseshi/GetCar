@@ -10,10 +10,14 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const SCHEMA = `
-PRAGMA foreign_keys = ON;
-PRAGMA journal_mode = WAL;
-
+/**
+ * Every change to the tables, oldest first. The database remembers how many it
+ * has had (PRAGMA user_version), so an existing one gets only the steps it is
+ * missing and keeps its data. Never edit a finished step: add a new one.
+ */
+const MIGRATIONS = [
+	// 1. The first tables. "IF NOT EXISTS" because databases older than this list already have them.
+	`
 CREATE TABLE IF NOT EXISTS users (
 	user_id       INTEGER PRIMARY KEY,
 	email         TEXT NOT NULL UNIQUE,
@@ -56,14 +60,49 @@ CREATE TABLE IF NOT EXISTS notifications (
 	created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS notifications_user ON notifications (user_id, read_at);
-`;
+`,
+	// 2. Admins, and when a booked car was handed over and given back.
+	`
+ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin'));
+ALTER TABLE reservations ADD COLUMN picked_up_at TEXT;
+ALTER TABLE reservations ADD COLUMN returned_at TEXT;
+`,
+	// 3. Paying online. A booking can have several tries, but only one that worked.
+	`
+CREATE TABLE payments (
+	payment_id     INTEGER PRIMARY KEY,
+	reservation_id INTEGER NOT NULL REFERENCES reservations(reservation_id) ON DELETE CASCADE,
+	method         TEXT NOT NULL,              -- which bank, see banks.ts
+	invoice        TEXT NOT NULL UNIQUE,       -- our number for this payment at the bank
+	amount         INTEGER NOT NULL CHECK (amount > 0),
+	status         TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'failed', 'refunding', 'refunded')),
+	created_at     TEXT NOT NULL
+);
+CREATE INDEX payments_reservation ON payments (reservation_id);
+CREATE UNIQUE INDEX payments_paid_once ON payments (reservation_id) WHERE status = 'paid';
+`,
+];
 
-/** Opens a database and creates the tables if they do not exist yet. */
+const schemaVersion = (db: DatabaseSync) => (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+
+/** Runs the steps this database is missing: all of them, or none if one fails. */
+function migrate(db: DatabaseSync): void {
+	if (schemaVersion(db) >= MIGRATIONS.length) return;
+	transaction(db, () => {
+		// Counted again inside the transaction: another program may just have done it.
+		for (const step of MIGRATIONS.slice(schemaVersion(db))) db.exec(step);
+		db.exec(`PRAGMA user_version = ${MIGRATIONS.length}`);
+	});
+}
+
+/** Opens a database, creating or upgrading its tables when needed. */
 export function openDatabase(path: string): DatabaseSync {
 	// eslint-disable-next-line security/detect-non-literal-fs-filename -- path comes from server config (GETCAR_DB_PATH or the default), never from a request
 	if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
 	const db = new DatabaseSync(path);
-	db.exec(SCHEMA);
+	// busy_timeout: wait up to 5 seconds when another program (scripts/make-admin.mjs) is writing.
+	db.exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
+	migrate(db);
 	return db;
 }
 

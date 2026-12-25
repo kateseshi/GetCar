@@ -1,39 +1,41 @@
 ---
 import { Clock, Mail, MapPin } from 'lucide-react';
 
+import OfficeMap from '@/components/OfficeMap.astro';
 import PageLayout from '@/layouts/PageLayout.astro';
+import { OFFICE_ADDRESS, OFFICE_HOURS } from '@/data/office';
 
 const items = [
+	{ icon: MapPin, label: 'Office', value: OFFICE_ADDRESS },
+	{ icon: Clock, label: 'Opening hours', value: OFFICE_HOURS },
 	{ icon: Mail, label: 'Email', value: 'hello@getcar.kz', href: 'mailto:hello@getcar.kz' },
-	{ icon: MapPin, label: 'City', value: 'Almaty, Kazakhstan' },
-	{ icon: Clock, label: 'Opening hours', value: 'Every day, 9:00–21:00' },
 ];
+const link = 'text-gold underline underline-offset-4 hover:no-underline';
 ---
 
-<PageLayout
-	title="Contact — GetCar"
-	heading="Contact"
-	intro="You can book a car online. Email us to agree the pickup place and time, or with any question."
->
-	<ul class="grid max-w-4xl gap-6 sm:grid-cols-3">
-		{
-			items.map((item) => (
-				<li class="space-y-3 rounded-2xl border bg-surface p-6">
-					<item.icon aria-hidden className="size-6" strokeWidth={1.5} />
-					<p class="text-sm text-muted-foreground">{item.label}</p>
-					{item.href ? (
-						<a href={item.href} class="block text-lg font-medium underline underline-offset-4 hover:no-underline">
-							{item.value}
-						</a>
-					) : (
-						<p class="text-lg font-medium">{item.value}</p>
-					)}
-				</li>
-			))
-		}
-	</ul>
+<PageLayout title="Contact — GetCar" heading="Contact" intro="Pick up and return your car at our office. For another place or time, or with any question, email us.">
+	<div class="grid gap-6 lg:grid-cols-[1fr_2fr]">
+		<ul class="grid content-start gap-4 sm:grid-cols-3 lg:grid-cols-1">
+			{
+				items.map((item) => (
+					<li class="space-y-3 rounded-2xl border bg-surface p-6">
+						<item.icon aria-hidden className="size-6" strokeWidth={1.5} />
+						<p class="text-sm text-muted-foreground">{item.label}</p>
+						{item.href ? (
+							<a href={item.href} class="block text-lg font-medium underline underline-offset-4 hover:no-underline">
+								{item.value}
+							</a>
+						) : (
+							<p class="text-lg font-medium">{item.value}</p>
+						)}
+					</li>
+				))
+			}
+		</ul>
+		<OfficeMap />
+	</div>
 	<p class="mt-10 max-w-xl text-muted-foreground">
-		To book, <a href="/cars/" class="text-gold underline underline-offset-4 hover:no-underline">choose a car</a> and your dates. To see
-		or cancel a booking, go to <a href="/account/" class="text-gold underline underline-offset-4 hover:no-underline">your account</a>.
+		To book, <a href="/cars/" class={link}>choose a car</a> and your dates. To see or cancel a booking, go to{' '}
+		<a href="/account/" class={link}>your account</a>.
 	</p>
 </PageLayout>

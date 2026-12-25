@@ -3,6 +3,7 @@
  * Accounts, sessions, reservations and notifications against a fresh
  * in-memory SQLite database for every test. No real user data is used.
  */
+import type { APIContext } from 'astro';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -23,6 +24,8 @@ import {
 	updateProfile,
 	verifyPassword,
 } from '@/lib/server/auth';
+import { OFFICE_ADDRESS } from '@/data/office';
+import { addDays, todayInAlmaty } from '@/lib/booking';
 import { getDb, useTestDatabase } from '@/lib/server/db';
 import { safeNext } from '@/lib/server/forms';
 import { listNotifications, markAllRead, notify, unreadCount } from '@/lib/server/notifications';
@@ -32,6 +35,7 @@ import {
 	createReservation,
 	listReservations,
 } from '@/lib/server/reservations';
+import { GET as getAvailability } from '@/pages/api/availability/[slug]';
 
 const TODAY = '2026-12-18';
 const PASSWORD = 'test-password-1';
@@ -159,6 +163,7 @@ describe('reservations', () => {
 		const [note] = listNotifications(user.id);
 		expect(note.title).toBe('Booking confirmed: Porsche 911 Turbo S');
 		expect(note.body).toContain('20 Dec 2026 to 27 Dec 2026, 7 days');
+		expect(note.body).toContain(`Pickup: ${OFFICE_ADDRESS}`);
 	});
 
 	it('refuses unknown cars and bad dates', () => {
@@ -187,26 +192,29 @@ describe('reservations', () => {
 		]);
 	});
 
-	it("lets only the owner cancel an upcoming booking, which frees the dates", () => {
+	it("lets only the owner cancel an upcoming booking, which frees the dates", async () => {
 		const owner = newUser('owner@example.test');
 		const other = newUser('other@example.test');
 		const result = book(owner.id, '2026-12-20', '2026-12-22');
 		if (!result.ok) throw new Error('booking failed');
 		const id = result.reservation.id;
 
-		expect(cancelReservation(other.id, id, TODAY)).toBe(false);
-		expect(cancelReservation(owner.id, id, TODAY)).toBe(true);
-		expect(cancelReservation(owner.id, id, TODAY)).toBe(false);
+		expect(await cancelReservation(id, { customer: other.id }, TODAY)).toBeNull();
+		expect(await cancelReservation(id, { customer: owner.id }, TODAY)).toMatchObject({ id, status: 'cancelled', payment: null });
+		expect(await cancelReservation(id, { customer: owner.id }, TODAY)).toBeNull();
 		expect(listReservations(owner.id)[0].status).toBe('cancelled');
-		expect(listNotifications(owner.id)[0].title).toBe('Booking cancelled: Porsche 911 Turbo S');
+		expect(listNotifications(owner.id)[0]).toMatchObject({
+			title: 'Booking cancelled: Porsche 911 Turbo S',
+			body: 'Your booking for 20 Dec 2026 to 22 Dec 2026 is cancelled. Nothing was charged.',
+		});
 		expect(book(other.id, '2026-12-20', '2026-12-22').ok).toBe(true);
 	});
 
-	it('cannot cancel a booking that has started', () => {
+	it('cannot cancel a booking that has started', async () => {
 		const user = newUser();
 		const result = book(user.id, TODAY, '2026-12-20');
 		if (!result.ok) throw new Error('booking failed');
-		expect(cancelReservation(user.id, result.reservation.id, TODAY)).toBe(false);
+		expect(await cancelReservation(result.reservation.id, { customer: user.id }, TODAY)).toBeNull();
 	});
 
 	it("lists only the user's own bookings, newest pickup first", () => {
@@ -217,6 +225,34 @@ describe('reservations', () => {
 		book(b.id, '2026-12-23', '2026-12-24');
 		expect(listReservations(a.id).map((r) => r.startDate)).toEqual(['2027-01-05', '2026-12-20']);
 		expect(listReservations(b.id)).toHaveLength(1);
+	});
+});
+
+describe('availability of a car', () => {
+	const ask = async (slug: string) => {
+		const response = await getAvailability({ params: { slug } } as unknown as APIContext);
+		return { status: response.status, body: await response.json() };
+	};
+
+	it('gives the booked days of one car and nothing about who booked it', async () => {
+		const user = newUser();
+		const today = todayInAlmaty();
+		// One-day bookings on every second day: more than a short list would hold.
+		const starts = Array.from({ length: 40 }, (_, index) => addDays(today, index * 2));
+		for (const start of starts) {
+			expect(createReservation(user.id, { carSlug: 'bmw-i7', startDate: start, endDate: addDays(start, 1) }).ok).toBe(true);
+		}
+		createReservation(user.id, { carSlug: 'ferrari-roma', startDate: today, endDate: addDays(today, 3) });
+		await cancelReservation(listReservations(user.id)[0].id, { customer: user.id });
+
+		const { status, body } = await ask('bmw-i7');
+		expect(status).toBe(200);
+		// The last of them was cancelled, so its day is free again.
+		expect(body).toEqual({ today, booked: starts.slice(0, -1).map((start) => ({ start, end: addDays(start, 1) })) });
+	});
+
+	it('answers "not found" for a car that does not exist', async () => {
+		expect((await ask('no-such-car')).status).toBe(404);
 	});
 });
 

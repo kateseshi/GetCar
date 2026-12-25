@@ -1,0 +1,127 @@
+---
+/** The map of the office. It loads when it comes into view; the links below work without it. */
+import { OFFICE_ADDRESS, OFFICE_LINKS } from '@/data/office';
+---
+
+<div id="office" class="scroll-mt-32">
+	<div class="relative isolate h-96 overflow-hidden rounded-2xl border bg-raised sm:h-[28rem]">
+		<div data-office-map role="region" aria-label={`Map with the GetCar office, ${OFFICE_ADDRESS}`} class="absolute inset-0"></div>
+		<p data-map-note role="status" class="pointer-events-none absolute inset-x-0 bottom-0 z-[1000] px-8 pb-14 text-center text-sm empty:hidden">
+			<noscript>The map needs JavaScript. The links below show the same place.</noscript>
+		</p>
+	</div>
+	<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+		{
+			Object.entries(OFFICE_LINKS).map(([app, href]) => (
+				<a
+					href={href}
+					target="_blank"
+					rel="noopener"
+					class="inline-flex h-11 items-center rounded-full border border-gold/50 px-5 text-sm font-semibold text-gold hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+				>
+					Open in {app}
+					<span class="sr-only"> (opens in a new tab)</span>
+				</a>
+			))
+		}
+		<p class="hidden text-sm text-muted-foreground pointer-coarse:block">Move the map with two fingers.</p>
+	</div>
+</div>
+
+<script>
+	const map = document.querySelector<HTMLElement>('[data-office-map]');
+	const note = document.querySelector<HTMLElement>('[data-map-note]');
+
+	const say = (text: string) => {
+		if (note && note.textContent !== text) note.textContent = text;
+	};
+	const pictures = (arrived: boolean) => say(arrived ? '' : 'The map can’t be loaded right now. The links below show the same place.');
+
+	if (map) {
+		say('Loading the map…');
+		new IntersectionObserver(
+			async ([entry], observer) => {
+				if (!entry.isIntersecting) return;
+				observer.disconnect();
+				try {
+					const { showOfficeMap } = await import('@/lib/officeMap');
+					showOfficeMap(map, pictures);
+				} catch {
+					pictures(false);
+				}
+			},
+			{ rootMargin: '300px' },
+		).observe(map);
+	}
+</script>
+
+<style is:global>
+	/* Leaflet's own look is light: this fits the map to the dark site. Its styles load later, so these name both the map and Leaflet. */
+	[data-office-map].leaflet-container {
+		background: var(--raised);
+		font: inherit;
+		font-size: 0.875rem;
+	}
+	[data-office-map].leaflet-container .leaflet-tile-pane {
+		filter: invert(1) hue-rotate(180deg) grayscale(0.75) sepia(0.2) brightness(0.95) contrast(0.9);
+	}
+	[data-office-map].leaflet-container .leaflet-bar {
+		overflow: hidden;
+		border: 1px solid var(--line);
+		border-radius: 0.75rem;
+	}
+	[data-office-map].leaflet-container .leaflet-bar :is(a, button) {
+		display: grid;
+		width: 2.5rem;
+		height: 2.5rem;
+		place-items: center;
+		border-color: var(--line);
+		background: var(--surface);
+		color: var(--cream);
+		font-size: 1.25rem;
+		line-height: 1;
+	}
+	[data-office-map].leaflet-container .leaflet-bar :is(a, button):hover {
+		background: var(--raised);
+		color: var(--gold);
+	}
+	[data-office-map].leaflet-container .leaflet-bar .leaflet-disabled {
+		color: var(--mist);
+		opacity: 0.6;
+	}
+	[data-office-map].leaflet-container .leaflet-bar svg {
+		width: 1.125rem;
+	}
+	[data-office-map].leaflet-container :is(a, button, .office-pin):focus-visible,
+	[data-office-map].leaflet-container:focus-visible {
+		outline: 2px solid var(--gold);
+		outline-offset: -2px;
+	}
+	[data-office-map].leaflet-container :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
+		border: 1px solid var(--line);
+		background: var(--surface);
+		color: var(--cream);
+	}
+	[data-office-map].leaflet-container .leaflet-popup-content-wrapper {
+		border-radius: 0.75rem;
+	}
+	[data-office-map].leaflet-container .leaflet-popup-content {
+		margin: 0.875rem 2.25rem 0.875rem 1rem;
+		font-size: 0.875rem;
+		line-height: 1.5;
+	}
+	[data-office-map].leaflet-container .leaflet-popup-close-button {
+		width: 2rem;
+		height: 2rem;
+		color: var(--mist);
+		line-height: 2rem;
+	}
+	[data-office-map].leaflet-container .leaflet-control-attribution {
+		background: rgb(11 10 8 / 0.8);
+		color: var(--mist);
+		font-size: 0.75rem;
+	}
+	[data-office-map].leaflet-container .leaflet-control-attribution a {
+		color: var(--gold);
+	}
+</style>

@@ -3,12 +3,16 @@
  *
  * A car can't be booked twice for overlapping dates. The check and the insert
  * run in one transaction, so two people booking at once can't both succeed.
- * The return day is free for the next pickup (same-day turnaround).
+ * The return day is free for the next pickup (same-day turnaround), and so are
+ * the remaining days of a car that came back early.
  */
 import { formatPrice, getCarBySlug } from '@/data/cars';
+import { OFFICE_ADDRESS } from '@/data/office';
+import type { BookedRange } from '@/lib/availability';
 import { checkDates, formatDisplayDate, quote, rentalDays, todayInAlmaty, type DateProblem } from '@/lib/booking';
 import { getDb, transaction } from '@/lib/server/db';
 import { notify } from '@/lib/server/notifications';
+import { PAYMENT_STATUS, settleUnfinished, startRefund, type PaymentStatus } from '@/lib/server/payments';
 
 export type ReservationStatus = 'confirmed' | 'cancelled';
 
@@ -22,10 +26,15 @@ export interface Reservation {
 	dailyRate: number;
 	total: number;
 	status: ReservationStatus;
+	/** When staff handed the car over and took it back, recorded on /admin/. */
+	pickedUpAt: string | null;
+	returnedAt: string | null;
+	/** The online payment, or null if there never was one. */
+	payment: PaymentStatus | null;
 	createdAt: string;
 }
 
-interface ReservationRow {
+export interface ReservationRow {
 	reservation_id: number;
 	car_slug: string;
 	start_date: string;
@@ -34,10 +43,13 @@ interface ReservationRow {
 	daily_rate: number;
 	total_price: number;
 	status: ReservationStatus;
+	picked_up_at: string | null;
+	returned_at: string | null;
+	payment?: PaymentStatus | null;
 	created_at: string;
 }
 
-const toReservation = (row: ReservationRow): Reservation => ({
+export const toReservation = (row: ReservationRow): Reservation => ({
 	id: row.reservation_id,
 	carSlug: row.car_slug,
 	carName: getCarBySlug(row.car_slug)?.name ?? row.car_slug,
@@ -47,6 +59,9 @@ const toReservation = (row: ReservationRow): Reservation => ({
 	dailyRate: row.daily_rate,
 	total: row.total_price,
 	status: row.status,
+	pickedUpAt: row.picked_up_at,
+	returnedAt: row.returned_at,
+	payment: row.payment ?? null,
 	createdAt: row.created_at,
 });
 
@@ -54,25 +69,28 @@ export type BookingResult =
 	| { ok: true; reservation: Reservation }
 	| { ok: false; reason: 'unknown-car' | 'unavailable' | DateProblem };
 
-/** Confirmed bookings of this car that overlap [start, end). */
-export function overlappingBookings(carSlug: string, start: string, end: string): { start: string; end: string }[] {
+/** A booking that keeps its car: not cancelled, and the car is not back yet. */
+const HOLDS_CAR = `status = 'confirmed' AND returned_at IS NULL`;
+
+/** Bookings that hold this car on some day of [start, end). */
+export function overlappingBookings(carSlug: string, start: string, end: string): BookedRange[] {
 	return getDb()
 		.prepare(
 			`SELECT start_date AS start, end_date AS end FROM reservations
-			 WHERE car_slug = ? AND status = 'confirmed' AND start_date < ? AND end_date > ?
+			 WHERE car_slug = ? AND ${HOLDS_CAR} AND start_date < ? AND end_date > ?
 			 ORDER BY start_date`,
 		)
-		.all(carSlug, end, start) as { start: string; end: string }[];
+		.all(carSlug, end, start) as unknown as BookedRange[];
 }
 
-/** Upcoming confirmed bookings of a car, so the form can show when it is taken. */
-export function bookedRanges(carSlug: string, today = todayInAlmaty()): { start: string; end: string }[] {
+/** The current and upcoming bookings of a car, for its calendar and the booking form. */
+export function bookedRanges(carSlug: string, today = todayInAlmaty()): BookedRange[] {
 	return getDb()
 		.prepare(
 			`SELECT start_date AS start, end_date AS end FROM reservations
-			 WHERE car_slug = ? AND status = 'confirmed' AND end_date > ? ORDER BY start_date LIMIT 20`,
+			 WHERE car_slug = ? AND ${HOLDS_CAR} AND end_date > ? ORDER BY start_date`,
 		)
-		.all(carSlug, today) as { start: string; end: string }[];
+		.all(carSlug, today) as unknown as BookedRange[];
 }
 
 export function createReservation(
@@ -103,7 +121,7 @@ export function createReservation(
 	const reservation = toReservation(row);
 	notify(userId, {
 		title: `Booking confirmed: ${car.name}`,
-		body: `${formatDisplayDate(reservation.startDate)} to ${formatDisplayDate(reservation.endDate)}, ${days} ${days === 1 ? 'day' : 'days'}, ${formatPrice(reservation.total)}. Pay at pickup in Almaty.`,
+		body: `${formatDisplayDate(reservation.startDate)} to ${formatDisplayDate(reservation.endDate)}, ${days} ${days === 1 ? 'day' : 'days'}, ${formatPrice(reservation.total)}. Pickup: ${OFFICE_ADDRESS}. Pay online or there.`,
 		link: '/account/#bookings',
 	});
 	return { ok: true, reservation };
@@ -111,26 +129,49 @@ export function createReservation(
 
 export function listReservations(userId: number): Reservation[] {
 	const rows = getDb()
-		.prepare('SELECT * FROM reservations WHERE user_id = ? ORDER BY start_date DESC, reservation_id DESC')
+		.prepare(`SELECT *, ${PAYMENT_STATUS} AS payment FROM reservations WHERE user_id = ? ORDER BY start_date DESC, reservation_id DESC`)
 		.all(userId) as unknown as ReservationRow[];
 	return rows.map(toReservation);
 }
 
-/** Cancels the user's own upcoming booking. Returns false if it isn't theirs, already cancelled, or started. */
-export function cancelReservation(userId: number, reservationId: number, today = todayInAlmaty()): boolean {
-	const row = getDb()
-		.prepare(
-			`UPDATE reservations SET status = 'cancelled'
-			 WHERE reservation_id = ? AND user_id = ? AND status = 'confirmed' AND start_date > ?
-			 RETURNING *`,
-		)
-		.get(reservationId, userId, today) as ReservationRow | undefined;
-	if (!row) return false;
-	const reservation = toReservation(row);
-	notify(userId, {
-		title: `Booking cancelled: ${reservation.carName}`,
-		body: `Your booking for ${formatDisplayDate(reservation.startDate)} to ${formatDisplayDate(reservation.endDate)} is cancelled. Nothing was charged.`,
+const CANCEL = `UPDATE reservations SET status = 'cancelled' WHERE reservation_id = ? AND status = 'confirmed'`;
+
+/**
+ * Cancels a booking, tells the customer and sends back what was paid online.
+ * Customers can cancel only their own bookings, until the day before pickup;
+ * staff any booking, until the car is handed over. Returns null otherwise.
+ */
+export async function cancelReservation(
+	reservationId: number,
+	by: { customer: number } | 'staff',
+	today = todayInAlmaty(),
+): Promise<Reservation | null> {
+	// First, so that a payment made a moment ago is sent back as well.
+	await settleUnfinished({ booking: reservationId });
+
+	const db = getDb();
+	const result = transaction(db, () => {
+		const row = (
+			by === 'staff'
+				? db.prepare(`${CANCEL} AND picked_up_at IS NULL RETURNING *`).get(reservationId)
+				: db.prepare(`${CANCEL} AND user_id = ? AND start_date > ? RETURNING *`).get(reservationId, by.customer, today)
+		) as (ReservationRow & { user_id: number }) | undefined;
+		return row && { ...toReservation(row), userId: row.user_id, wasPaid: startRefund(reservationId) };
+	});
+	if (!result) return null;
+
+	const dates = `${formatDisplayDate(result.startDate)} to ${formatDisplayDate(result.endDate)}`;
+	const money = result.wasPaid ? 'Your money goes back to your card.' : 'Nothing was charged.';
+	notify(result.userId, {
+		title: `Booking cancelled: ${result.carName}`,
+		body:
+			by === 'staff'
+				? `GetCar had to cancel your booking for ${dates}. ${money} Questions? Write to hello@getcar.kz.`
+				: `Your booking for ${dates} is cancelled. ${money}`,
 		link: '/account/#bookings',
 	});
-	return true;
+	if (!result.wasPaid) return result;
+	await settleUnfinished({ booking: reservationId });
+	const { payment } = db.prepare(`SELECT ${PAYMENT_STATUS} AS payment FROM reservations WHERE reservation_id = ?`).get(reservationId) as unknown as ReservationRow;
+	return { ...result, payment: payment ?? null };
 }

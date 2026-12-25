@@ -1,0 +1,208 @@
+---
+/**
+ * /admin/ — every booking: who has which car and when, with their contacts.
+ * and whether they have paid. Staff record pickups and returns here, or cancel.
+ * Admins only (src/middleware.ts).
+ */
+import { actions } from 'astro:actions';
+
+import FormMessage from '@/components/account/FormMessage.astro';
+import { formatPrice } from '@/data/cars';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { formatDisplayDate, todayInAlmaty } from '@/lib/booking';
+import { BOOKING_VIEWS, MAX_ROWS, listBookings, type AdminBooking, type BookingView, type HandoverStep } from '@/lib/server/admin';
+import { formError } from '@/lib/server/forms';
+import { paymentText, refundText, settleUnfinished } from '@/lib/server/payments';
+
+export const prerender = false;
+
+const cancel = Astro.getActionResult(actions.admin.cancelBooking);
+const handover = Astro.getActionResult(actions.admin.handover);
+
+const params = Astro.url.searchParams;
+const view = BOOKING_VIEWS.find((name) => name === params.get('show')) ?? 'upcoming';
+const search = (params.get('q') ?? '').trim().slice(0, 100);
+const today = todayInAlmaty();
+// So that nobody is asked to pay at pickup who has just paid online.
+await settleUnfinished();
+const { bookings, counts } = listBookings(view, search, today);
+const shown = bookings.slice(0, MAX_ROWS);
+
+const tabs: { view: BookingView; label: string }[] = [
+	{ view: 'upcoming', label: 'Upcoming' },
+	{ view: 'out', label: 'Out now' },
+	{ view: 'finished', label: 'Finished' },
+	{ view: 'cancelled', label: 'Cancelled' },
+	{ view: 'all', label: 'All' },
+];
+const query = (show: BookingView) => String(new URLSearchParams({ show, ...(search && { q: search }) }));
+/** Forms post back to the same list. */
+const post = (action: string) => `${action}&${query(view)}`;
+
+const saved = new Map<HandoverStep, string>([
+	['picked-up', 'Marked as picked up. The booking is under “Out now”.'],
+	['returned', 'Marked as returned. The car is free again.'],
+	['undo', 'The last step was taken back.'],
+]);
+const cancelled = cancel?.data && `The booking is cancelled, and the customer was notified. ${refundText(cancel.data.payment)}`;
+const done = cancelled || (handover?.data && saved.get(handover.data.step));
+
+const plain = 'bg-white/10 text-muted-foreground';
+const gold = 'bg-gold/15 text-gold';
+const red = 'bg-red-500/15 text-red-200';
+
+/** The badge next to the car. Gold means something has to happen, red that it should have happened already. */
+function badge({ stage, startDate, endDate }: AdminBooking): { text: string; color: string } {
+	switch (stage) {
+		case 'upcoming':
+			if (startDate > today) return { text: 'Upcoming', color: plain };
+			return { text: startDate === today ? 'Pickup today' : 'Not picked up yet', color: gold };
+		case 'out':
+			if (endDate < today) return { text: 'Late', color: red };
+			return endDate === today ? { text: 'Back today', color: gold } : { text: 'Out', color: plain };
+		case 'returned':
+			return { text: 'Returned', color: plain };
+		case 'ended':
+			return { text: 'Never picked up', color: plain };
+		case 'cancelled':
+			return { text: 'Cancelled', color: plain };
+	}
+}
+
+const quiet = 'inline-flex h-10 items-center rounded-full border border-white/15 px-4 text-sm whitespace-nowrap hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+const strong = 'inline-flex h-10 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold whitespace-nowrap text-gold hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+---
+
+<AdminLayout heading="Bookings" search={search} hint="Name, email, phone, car or #number" keep={{ show: view }}>
+	<nav aria-label="Lists of bookings">
+		<ul class="flex flex-wrap gap-2 text-sm">
+			{
+				tabs.map((tab) => (
+					<li>
+						<a
+							href={`/admin/?${query(tab.view)}`}
+							aria-current={tab.view === view ? 'page' : undefined}
+							class="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-4 hover:bg-white/5 aria-[current=page]:border-gold aria-[current=page]:bg-gold aria-[current=page]:font-semibold aria-[current=page]:text-[#17130b]"
+						>
+							{tab.label} <span class="tabular-nums">{counts.get(tab.view)}</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</nav>
+
+	<FormMessage tone="success" message={done || undefined} />
+	<FormMessage tone="error" message={formError(cancel?.error ?? handover?.error)} />
+
+	{
+		shown.length === 0 ? (
+			<p class="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">
+				{search ? `No bookings here match “${search}”.` : 'No bookings here.'}
+			</p>
+		) : (
+			<ul class="grid gap-3">
+				{shown.map((booking) => {
+					const { text, color } = badge(booking);
+					const which = `the ${booking.carName} for ${booking.customer.name}`;
+					return (
+						<li class="relative grid gap-4 rounded-2xl border bg-surface p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.1fr)] lg:items-center">
+							<div class="space-y-1">
+								<p class="flex flex-wrap items-center gap-2 font-semibold">
+									<a href={`/cars/${booking.carSlug}/`} class="hover:text-gold">
+										{booking.carName}
+									</a>
+									<span class:list={['rounded-full px-2.5 py-0.5 text-xs font-medium', color]}>{text}</span>
+								</p>
+								<p class="text-sm text-muted-foreground">Booking #{booking.id}</p>
+							</div>
+							<div class="space-y-1 text-sm">
+								<p>
+									{formatDisplayDate(booking.startDate)} → {formatDisplayDate(booking.endDate)}
+								</p>
+								<p class="text-muted-foreground">
+									{booking.days} {booking.days === 1 ? 'day' : 'days'} · {formatPrice(booking.total)}
+								</p>
+								<p class:list={{ 'text-gold': booking.payment === 'paid' }}>{paymentText(booking.payment, booking.stage)}</p>
+							</div>
+							<div class="min-w-0 space-y-1 text-sm">
+								<p>{booking.customer.name}</p>
+								<p class="text-muted-foreground">
+									<a href={`mailto:${booking.customer.email}`} class="break-words underline-offset-4 hover:underline">
+										{booking.customer.email}
+									</a>
+									<br />
+									{booking.customer.phone ? (
+										<a href={`tel:${booking.customer.phone.replace(/[^+\d]/g, '')}`} class="underline-offset-4 hover:underline">
+											{booking.customer.phone}
+										</a>
+									) : (
+										'No phone number'
+									)}
+								</p>
+							</div>
+							<div class="flex flex-wrap items-center gap-2 lg:justify-end">
+								{booking.stage === 'upcoming' && booking.startDate <= today && (
+									<form method="POST" action={post(actions.admin.handover)}>
+										<input type="hidden" name="id" value={booking.id} />
+										<button type="submit" name="step" value="picked-up" class={strong}>
+											Picked up<span class="sr-only"> {which}</span>
+										</button>
+									</form>
+								)}
+								{(booking.stage === 'out' || booking.stage === 'returned') && (
+									<form method="POST" action={post(actions.admin.handover)} class="flex gap-2">
+										<input type="hidden" name="id" value={booking.id} />
+										{booking.stage === 'out' && (
+											<button type="submit" name="step" value="returned" class={strong}>
+												Returned<span class="sr-only"> {which}</span>
+											</button>
+										)}
+										<button type="submit" name="step" value="undo" class={quiet}>
+											Undo {booking.stage === 'out' ? 'pickup' : 'return'}
+											<span class="sr-only">of {which}</span>
+										</button>
+									</form>
+								)}
+								{booking.stage === 'upcoming' && (
+									<details name="cancel-booking" class="group lg:relative">
+										{/* The question opens under the whole card on phones and under the button on wide screens. */}
+										<summary class:list={[quiet, 'cursor-pointer list-none [&::-webkit-details-marker]:hidden']}>
+											<span class="group-open:hidden">
+												Cancel<span class="sr-only"> {which}</span>
+											</span>
+											<span class="hidden group-open:inline">Keep booking</span>
+										</summary>
+										<form
+											method="POST"
+											action={post(actions.admin.cancelBooking)}
+											class="absolute inset-x-5 top-full z-10 mt-2 space-y-4 rounded-2xl border bg-raised p-5 shadow-2xl lg:right-0 lg:left-auto lg:w-72"
+										>
+											<input type="hidden" name="id" value={booking.id} />
+											<p class="text-sm">
+												Cancel {which}? They will be notified{booking.payment === 'paid' && ' and get their money back'}. This can’t be undone.
+											</p>
+											<button
+												type="submit"
+												class="inline-flex h-11 w-full items-center justify-center rounded-full border border-red-400/60 bg-red-500/10 px-4 text-sm font-semibold text-red-200 hover:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
+											>
+												Yes, cancel booking
+											</button>
+										</form>
+									</details>
+								)}
+							</div>
+						</li>
+					);
+				})}
+			</ul>
+		)
+	}
+	{
+		bookings.length > shown.length && (
+			<p class="text-sm text-muted-foreground">
+				Showing the first {shown.length} of {bookings.length}. Search to find the others.
+			</p>
+		)
+	}
+</AdminLayout>

@@ -8,6 +8,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { CalendarCheck, Info } from 'lucide-react';
 
 import { formatPrice } from '@/data/cars';
+import { OFFICE_ADDRESS } from '@/data/office';
+import type { BookedRange } from '@/lib/availability';
 import {
 	DATE_PROBLEM_TEXT,
 	MAX_BOOKING_DAYS,
@@ -17,6 +19,7 @@ import {
 	formatDisplayDate,
 	quote,
 	rentalDays,
+	type PayChoice,
 } from '@/lib/booking';
 
 export interface BookingFormProps {
@@ -25,17 +28,23 @@ export interface BookingFormProps {
 	action: string;
 	today: string;
 	/** Upcoming confirmed bookings of this car. */
-	booked: { start: string; end: string }[];
+	booked: BookedRange[];
 	initialStart: string;
 	initialEnd: string;
+	initialPay: PayChoice;
 	/** Error from the server after a failed submit. */
 	serverError?: string;
 }
 
+const payChoices: { value: PayChoice; label: string; hint: string }[] = [
+	{ value: 'pickup', label: 'At pickup', hint: `At ${OFFICE_ADDRESS}, when you get the car.` },
+	{ value: 'online', label: 'Online', hint: 'On the next page. Test mode, no real money.' },
+];
+
 const inputClass =
 	'h-11 w-full rounded-lg border border-white/10 bg-white/[0.04] px-3 text-sm text-cream outline-none [color-scheme:dark] focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold/40';
 
-export default function BookingForm({ car, action, today, booked, initialStart, initialEnd, serverError }: BookingFormProps) {
+export default function BookingForm({ car, action, today, booked, initialStart, initialEnd, initialPay, serverError }: BookingFormProps) {
 	const [start, setStart] = useState(initialStart);
 	const [end, setEnd] = useState(initialEnd);
 	const ids = { start: useId(), end: useId(), summary: useId() };
@@ -131,16 +140,35 @@ export default function BookingForm({ car, action, today, booked, initialStart, 
 									<dd className="text-right font-medium tabular-nums text-gold">{formatPrice(price.saving)}</dd>
 								</>
 							)}
-							<dt className="border-t pt-3 font-medium">Total, paid at pickup</dt>
+							<dt className="border-t pt-3 font-medium">Total</dt>
 							<dd className="border-t pt-3 text-right font-display text-3xl text-gold tabular-nums">{formatPrice(price.total)}</dd>
 						</dl>
 					)
 				)}
 				<p className="flex items-start gap-2 text-xs text-muted-foreground">
 					<Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-					100 km a day are included. You pay at pickup in Almaty; nothing is charged online.
+					100 km a day are included. You can cancel for free until the day before pickup.
 				</p>
 			</div>
+
+			{/* Not controlled by React, so a choice made before it loads is kept. */}
+			<fieldset>
+				<legend className="text-sm font-medium">How do you want to pay?</legend>
+				<div className="mt-2 grid gap-3 sm:grid-cols-2">
+					{payChoices.map(({ value, label, hint }) => (
+						<label
+							key={value}
+							className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 has-checked:border-gold has-focus-visible:ring-2 has-focus-visible:ring-gold/40"
+						>
+							<input type="radio" name="pay" value={value} defaultChecked={value === initialPay} className="mt-0.5 size-4 shrink-0 accent-gold [color-scheme:dark]" />
+							<span>
+								<span className="block text-sm font-medium">{label}</span>
+								<span className="block text-xs text-muted-foreground">{hint}</span>
+							</span>
+						</label>
+					))}
+				</div>
+			</fieldset>
 
 			{booked.length > 0 && (
 				<div className="space-y-2">

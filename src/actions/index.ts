@@ -6,7 +6,8 @@
 import { ActionError, defineAction, type ActionAPIContext } from 'astro:actions';
 import { z } from 'astro/zod';
 
-import { DATE_PROBLEM_TEXT } from '@/lib/booking';
+import { DATE_PROBLEM_TEXT, PAY_CHOICES } from '@/lib/booking';
+import { HANDOVER_STEPS, recordHandover } from '@/lib/server/admin';
 import {
 	EmailTakenError,
 	PASSWORD_MIN_LENGTH,
@@ -23,7 +24,10 @@ import {
 	updateProfile,
 	type User,
 } from '@/lib/server/auth';
+import { PAY_METHODS } from '@/lib/server/banks';
+import { deleteAccount } from '@/lib/server/deleteAccount';
 import { markAllRead, notify } from '@/lib/server/notifications';
+import { startPayment } from '@/lib/server/payments';
 import { cancelReservation, createReservation } from '@/lib/server/reservations';
 
 const email = z.email({ error: 'Enter a valid email address.' }).max(254);
@@ -37,6 +41,7 @@ const newPassword = z
 	.string()
 	.min(PASSWORD_MIN_LENGTH, { error: `Use at least ${PASSWORD_MIN_LENGTH} characters.` })
 	.max(200);
+const bookingId = z.object({ id: z.coerce.number().int().positive() });
 
 function startSession(context: ActionAPIContext, userId: number) {
 	const { token, expires } = createSession(userId);
@@ -49,11 +54,28 @@ function startSession(context: ActionAPIContext, userId: number) {
 	});
 }
 
+/**
+ * The address the customer sees in their browser. The browser sends it with every
+ * form; behind a web server, the site knows itself only as "localhost".
+ */
+function siteAddress(context: ActionAPIContext): string {
+	const origin = context.request.headers.get('origin') ?? '';
+	return URL.canParse(origin) ? origin : context.url.origin;
+}
+
 function requireUser(context: ActionAPIContext): User {
 	const user = context.locals.user;
 	if (!user) throw new ActionError({ code: 'UNAUTHORIZED', message: 'Please sign in first.' });
 	return user;
 }
+
+function requireAdmin(context: ActionAPIContext): void {
+	if (requireUser(context).role !== 'admin') throw new ActionError({ code: 'FORBIDDEN', message: 'Only admins can do this.' });
+}
+
+/** Someone else, or the same admin in another tab, was faster. */
+const changedMeanwhile = () =>
+	new ActionError({ code: 'CONFLICT', message: 'Nothing was saved: this booking has changed in the meantime. Check it and try again.' });
 
 export const server = {
 	signup: defineAction({
@@ -136,17 +158,39 @@ export const server = {
 		},
 	}),
 
+	deleteAccount: defineAction({
+		accept: 'form',
+		input: z.object({ password: z.string().min(1, { error: 'Enter your password.' }).max(200) }),
+		handler: async (input, context) => {
+			const user = requireUser(context);
+			const result = await deleteAccount(user.id, input.password);
+			if (result === 'wrong-password') {
+				throw new ActionError({ code: 'FORBIDDEN', message: 'The password is wrong. Nothing was deleted.' });
+			}
+			if (result === 'rental-under-way') {
+				throw new ActionError({ code: 'CONFLICT', message: 'You have a rental under way. Delete the account once it is over.' });
+			}
+			if (result === 'payment-unfinished') {
+				throw new ActionError({ code: 'CONFLICT', message: 'The bank hasn’t finished one of your payments yet. Try again in half an hour.' });
+			}
+			clearLoginFailures(user.email);
+			context.cookies.delete(SESSION_COOKIE, { path: '/' });
+			return { ok: true };
+		},
+	}),
+
 	book: defineAction({
 		accept: 'form',
 		input: z.object({
 			car: z.string().max(80),
 			start: z.string().max(10),
 			end: z.string().max(10),
+			pay: z.enum(PAY_CHOICES).default('pickup'),
 		}),
 		handler: async (input, context) => {
 			const user = requireUser(context);
 			const result = createReservation(user.id, { carSlug: input.car, startDate: input.start, endDate: input.end });
-			if (result.ok) return { id: result.reservation.id };
+			if (result.ok) return { id: result.reservation.id, payOnline: input.pay === 'online' };
 			if (result.reason === 'unknown-car') throw new ActionError({ code: 'NOT_FOUND', message: 'This car does not exist.' });
 			if (result.reason === 'unavailable') {
 				throw new ActionError({ code: 'CONFLICT', message: 'This car is already booked for some of those days. Pick other dates.' });
@@ -155,15 +199,33 @@ export const server = {
 		},
 	}),
 
-	cancelBooking: defineAction({
+	/** Starts an online payment; the page then sends the customer to the returned address. */
+	pay: defineAction({
 		accept: 'form',
-		input: z.object({ id: z.coerce.number().int().positive() }),
+		input: bookingId.extend({ method: z.enum(PAY_METHODS) }),
 		handler: async (input, context) => {
 			const user = requireUser(context);
-			if (!cancelReservation(user.id, input.id)) {
-				throw new ActionError({ code: 'BAD_REQUEST', message: 'This booking can no longer be cancelled.' });
+			const returnUrl = new URL(`/pay/${input.id}/?back=1`, siteAddress(context)).href;
+			const result = await startPayment(user.id, input.id, input.method, returnUrl);
+			if (result.ok) return { url: result.url };
+			if (result.reason === 'not-payable') {
+				throw new ActionError({ code: 'CONFLICT', message: 'This booking can no longer be paid online.' });
 			}
-			return { ok: true };
+			throw new ActionError({
+				code: 'SERVICE_UNAVAILABLE',
+				message: 'The bank can’t be reached right now. Try again in a few minutes, or pay at pickup.',
+			});
+		},
+	}),
+
+	cancelBooking: defineAction({
+		accept: 'form',
+		input: bookingId,
+		handler: async (input, context) => {
+			const user = requireUser(context);
+			const cancelled = await cancelReservation(input.id, { customer: user.id });
+			if (!cancelled) throw new ActionError({ code: 'BAD_REQUEST', message: 'This booking can no longer be cancelled.' });
+			return { payment: cancelled.payment };
 		},
 	}),
 
@@ -174,4 +236,28 @@ export const server = {
 			return { ok: true };
 		},
 	}),
+
+	/** Staff only: each of these checks the admin role before anything else. */
+	admin: {
+		cancelBooking: defineAction({
+			accept: 'form',
+			input: bookingId,
+			handler: async (input, context) => {
+				requireAdmin(context);
+				const cancelled = await cancelReservation(input.id, 'staff');
+				if (!cancelled) throw changedMeanwhile();
+				return { payment: cancelled.payment };
+			},
+		}),
+
+		handover: defineAction({
+			accept: 'form',
+			input: bookingId.extend({ step: z.enum(HANDOVER_STEPS) }),
+			handler: async (input, context) => {
+				requireAdmin(context);
+				if (!recordHandover(input.id, input.step)) throw changedMeanwhile();
+				return { step: input.step };
+			},
+		}),
+	},
 };

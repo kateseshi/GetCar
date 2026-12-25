@@ -1,9 +1,10 @@
 ---
 /**
  * Site footer (spec §6.4): "Browse the cars", links, hello@getcar.kz,
- * Almaty and opening hours.
+ * the office and its opening hours.
  */
 import { CAR_CATEGORIES } from '@/data/cars';
+import { OFFICE_ADDRESS, OFFICE_HOURS, OFFICE_MAP } from '@/data/office';
 
 const year = new Date().getFullYear();
 
@@ -24,6 +25,7 @@ const columns = [
 			{ href: '/about/', label: 'About' },
 			{ href: '/faq/', label: 'FAQ' },
 			{ href: '/contact/', label: 'Contact' },
+			{ href: '/privacy/', label: 'Privacy' },
 		],
 	},
 ];
@@ -68,14 +70,14 @@ const columns = [
 				<p class="text-sm font-semibold">Contact</p>
 				<address class="mt-4 space-y-2.5 text-sm not-italic text-mist">
 					<a href="mailto:hello@getcar.kz" class="block text-gold underline-offset-4 hover:underline">hello@getcar.kz</a>
-					<p>Almaty, Kazakhstan</p>
-					<p>Every day, 9:00–21:00</p>
+					<a href={OFFICE_MAP} class="block transition-colors hover:text-cream">{OFFICE_ADDRESS}</a>
+					<p>{OFFICE_HOURS}</p>
 				</address>
 			</div>
 		</div>
 
 		<div class="mt-16 flex flex-col gap-4 border-t pt-6 text-xs text-mist sm:flex-row sm:items-center sm:justify-between">
-			<p>© {year} GetCar. A university project: prices are illustrative and no payment is taken.</p>
+			<p>© {year} GetCar. A university project: prices are illustrative and no real money is taken.</p>
 			<a href="#top" class="text-cream underline-offset-4 hover:underline">Back to top</a>
 		</div>
 	</div>

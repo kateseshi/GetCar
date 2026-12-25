@@ -2,6 +2,7 @@
 /** Reasons to rent from GetCar, next to a photo (fallback: Paper panel). */
 import { MapPin, ReceiptText, ShieldCheck } from 'lucide-react';
 
+import { OFFICE_ADDRESS, OFFICE_OPEN } from '@/data/office';
 import { SITE_IMAGES, imageIfExists } from '@/lib/images';
 
 const image = imageIfExists(SITE_IMAGES.why);
@@ -9,7 +10,7 @@ const image = imageIfExists(SITE_IMAGES.why);
 const reasons = [
 	{ icon: ShieldCheck, title: 'Checked before each trip', text: 'Every car is detailed and inspected before it is handed over.' },
 	{ icon: ReceiptText, title: 'Prices up front', text: 'The daily price in tenge is the price. Weekly rentals cost 10% less per day.' },
-	{ icon: MapPin, title: 'Pickup in the city', text: 'Collect and return the car in Almaty, every day from 9:00 to 21:00.' },
+	{ icon: MapPin, title: 'Pickup in the city', text: `Collect and return the car at ${OFFICE_ADDRESS}, ${OFFICE_OPEN}.` },
 ];
 ---
 

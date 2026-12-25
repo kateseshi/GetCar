@@ -9,6 +9,7 @@ import { ArrowLeft } from 'lucide-react';
 import BookingForm from '@/components/BookingForm';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { formatPrice, getCarBySlug } from '@/data/cars';
+import { OFFICE_ADDRESS, OFFICE_MAP, OFFICE_OPEN } from '@/data/office';
 import { addDays, todayInAlmaty } from '@/lib/booking';
 import { withPhoto } from '@/lib/images';
 import { formError } from '@/lib/server/forms';
@@ -18,14 +19,14 @@ import { rateStrategies } from '@/lib/rateStrategies';
 export const prerender = false;
 
 const found = getCarBySlug(Astro.params.slug ?? '');
-if (!found) return Astro.rewrite('/404');
+if (!found) return new Response(null, { status: 404 });
 
 if (!Astro.locals.user) {
 	return Astro.redirect(`/login/?next=${encodeURIComponent(`/book/${found.slug}/`)}`);
 }
 
 const result = Astro.getActionResult(actions.book);
-if (result && !result.error) return Astro.redirect(`/account/?booked=${result.data.id}#bookings`);
+if (result?.data) return Astro.redirect(result.data.payOnline ? `/pay/${result.data.id}/` : `/account/?booked=${result.data.id}#bookings`);
 
 const car = withPhoto(found);
 const today = todayInAlmaty();
@@ -34,7 +35,7 @@ const initialStart = (form?.get('start') as string | null) ?? addDays(today, 1);
 const initialEnd = (form?.get('end') as string | null) ?? addDays(initialStart, 3);
 ---
 
-<BaseLayout title={`Book the ${car.name} — GetCar`} description={`Choose dates and book the ${car.name} in Almaty.`}>
+<BaseLayout title={`Book the ${car.name} — GetCar`} description={`Choose dates and book the ${car.name} in Almaty.`} noindex>
 	<div class="container-page py-10 sm:py-14">
 		<a href={`/cars/${car.slug}/`} class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
 			<ArrowLeft aria-hidden className="size-4" />
@@ -52,6 +53,9 @@ const initialEnd = (form?.get('end') as string | null) ?? addDays(initialStart, 
 					<p class="mt-3 text-muted-foreground">
 						{formatPrice(car.price)} a day, or {formatPrice(rateStrategies.week(car.price).daily)} a day for 7 days or more.
 					</p>
+					<p class="mt-3 text-muted-foreground">
+						Pickup and return at <a href={OFFICE_MAP} class="text-gold underline underline-offset-4 hover:no-underline">{OFFICE_ADDRESS}</a>, {OFFICE_OPEN}.
+					</p>
 				</div>
 			</div>
 
@@ -63,6 +67,7 @@ const initialEnd = (form?.get('end') as string | null) ?? addDays(initialStart, 
 				booked={bookedRanges(car.slug, today)}
 				initialStart={initialStart}
 				initialEnd={initialEnd}
+				initialPay={form?.get('pay') === 'online' ? 'online' : 'pickup'}
 				serverError={formError(result?.error)}
 			/>
 		</div>

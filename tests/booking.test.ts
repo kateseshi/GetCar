@@ -5,6 +5,7 @@ import {
 	MAX_DAYS_AHEAD,
 	addDays,
 	checkDates,
+	formatDayOf,
 	formatDisplayDate,
 	parseDate,
 	quote,
@@ -33,6 +34,8 @@ describe('booking dates', () => {
 	it('uses the Almaty calendar day for "today"', () => {
 		// 20:30 UTC on 17 Dec is already 18 Dec in Almaty (UTC+5).
 		expect(todayInAlmaty(new Date('2026-12-17T20:30:00Z'))).toBe('2026-12-18');
+		expect(formatDayOf('2026-12-17T20:30:00.000Z')).toBe('18 Dec 2026');
+		expect(formatDayOf('2026-12-17T18:30:00.000Z')).toBe('17 Dec 2026');
 	});
 
 	it('accepts valid dates and names each problem', () => {

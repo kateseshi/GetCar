@@ -4,10 +4,10 @@
  * The header is static HTML, so this island asks /api/session who is signed in.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, LogOut, User } from 'lucide-react';
+import { Bell, ChevronDown, ClipboardList, LogOut, User } from 'lucide-react';
 
 interface Session {
-	user: { name: string } | null;
+	user: { name: string; admin: boolean } | null;
 	unread: number;
 }
 
@@ -112,6 +112,12 @@ export default function AccountMenu() {
 							Notifications
 							{session.unread > 0 && <span className="ml-auto text-xs text-gold">{session.unread} new</span>}
 						</a>
+						{session.user.admin && (
+							<a role="menuitem" href="/admin/" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm hover:bg-white/5">
+								<ClipboardList aria-hidden className="size-4" />
+								Admin
+							</a>
+						)}
 						<form method="POST" action="/logout/?_action=logout" className="mt-1 border-t pt-1">
 							<button role="menuitem" type="submit" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-white/5">
 								<LogOut aria-hidden className="size-4" />

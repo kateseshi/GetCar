@@ -31,6 +31,13 @@ export const SITE_IMAGES = {
 	/** Reuses a fleet photo (not one of the featured cars shown above it). */
 	included: '/cars/mercedes-amg-g-63.jpg',
 	mountains: '/images/mountains.jpg',
+	/** Picture for link previews (1200 × 630 is the size the apps expect). Car pages use the car's own photo. */
+	preview: {
+		src: '/images/preview.jpg',
+		width: 1200,
+		height: 630,
+		alt: 'GetCar: five luxury cars side by side in a dark showroom, under the words “Almaty’s finest cars”',
+	},
 	why: '/images/why.jpg',
 	category: {
 		Electric: '/images/categories/electric.webp',

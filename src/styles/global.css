@@ -119,13 +119,17 @@
   html {
     @apply font-sans;
     font-stretch: 100%;
+    }
+  /* Links within a page glide to their target, from the first click or key press on (BaseLayout.astro).
+     A page that opens at a target jumps there at once: Safari can drop a glide while the page is still loading. */
+  html.glide {
     scroll-behavior: smooth;
     }
   ::selection {
     background: color-mix(in srgb, var(--gold) 35%, transparent);
     }
   @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
+    html.glide { scroll-behavior: auto; }
   }
 }
 

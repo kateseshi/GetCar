@@ -22,6 +22,8 @@ AI images of real models often get grilles, badges and proportions wrong. For th
 | `public/images/categories/sedan.png` | 16:9, transparent | Side profile of a generic long-wheelbase luxury limousine in deep blue-black, isolated, soft ground shadow. |
 | `public/images/categories/sports.png` | 16:9, transparent | Side profile of a generic mid-engined sports car in silver, isolated, soft ground shadow. |
 
+`public/images/preview.jpg` (1200 × 630) is the picture people see when a GetCar link is shared. It is a photo of the home page hero, not a generated image. Replace it if the hero changes.
+
 ## Car photos (`public/cars/{slug}.jpg`, 8:5, about 1600 px wide)
 
 Template: *"A {colour} {car name}, front three-quarter view, in a dark showroom under warm spotlights, reflections on a polished floor."*

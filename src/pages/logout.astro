@@ -11,7 +11,7 @@ if (result && !result.error) return Astro.redirect('/');
 if (!Astro.locals.user) return Astro.redirect('/');
 ---
 
-<PageLayout title="Sign out — GetCar" heading="Sign out">
+<PageLayout noindex title="Sign out — GetCar" heading="Sign out">
 	<form method="POST" action={actions.logout}>
 		<button
 			type="submit"

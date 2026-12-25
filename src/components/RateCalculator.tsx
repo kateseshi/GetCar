@@ -8,7 +8,7 @@ import { useId, useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatPrice } from '@/data/cars';
-import { TRIP_OPTIONS, rateStrategies, type Trip } from '@/lib/rateStrategies';
+import { TRIP_OPTIONS, isTrip, rateStrategies, type Trip } from '@/lib/rateStrategies';
 
 export interface RateCalculatorCar {
 	slug: string;
@@ -17,7 +17,6 @@ export interface RateCalculatorCar {
 }
 
 const TRIP_DAYS: Record<Trip, number> = { day: 1, week: 7 };
-const isTrip = (value: string): value is Trip => value in rateStrategies;
 
 export default function RateCalculator({ cars, initialSlug }: { cars: RateCalculatorCar[]; initialSlug?: string }) {
 	const [slug, setSlug] = useState(initialSlug ?? cars[0]?.slug ?? '');

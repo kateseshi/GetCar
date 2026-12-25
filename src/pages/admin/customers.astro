@@ -1,0 +1,72 @@
+---
+/** /admin/customers/ — every account with its contacts. Admins only (src/middleware.ts). */
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { formatDayOf } from '@/lib/booking';
+import { MAX_ROWS, listCustomers } from '@/lib/server/admin';
+
+export const prerender = false;
+
+const search = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
+const customers = listCustomers(search);
+const shown = customers.slice(0, MAX_ROWS);
+---
+
+<AdminLayout heading="Customers" search={search} hint="Name, email or phone">
+	<p class="text-sm text-muted-foreground">
+		{customers.length} {customers.length === 1 ? 'account' : 'accounts'}{search && ` matching “${search}”`}
+	</p>
+	{
+		shown.length > 0 && (
+			<div class="overflow-x-auto rounded-2xl border bg-surface" tabindex="0" role="region" aria-label="Accounts">
+				<table class="w-full min-w-[44rem] text-left text-sm">
+					<thead class="text-muted-foreground">
+						<tr class="border-b">
+							{['Name', 'Email', 'Phone', 'Joined', 'Bookings'].map((column) => (
+								<th scope="col" class="px-5 py-3 font-medium">
+									{column}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody class="divide-y">
+						{shown.map((customer) => (
+							<tr>
+								<th scope="row" class="px-5 py-4 font-medium">
+									{customer.name}
+									{customer.role === 'admin' && <span class="ml-2 rounded-full bg-gold/15 px-2.5 py-0.5 text-xs text-gold">Admin</span>}
+								</th>
+								<td class="px-5 py-4">
+									<a href={`mailto:${customer.email}`} class="underline-offset-4 hover:underline">
+										{customer.email}
+									</a>
+								</td>
+								<td class="px-5 py-4 whitespace-nowrap">{customer.phone || <span class="text-muted-foreground">None</span>}</td>
+								<td class="px-5 py-4 whitespace-nowrap">{formatDayOf(customer.createdAt)}</td>
+								<td class="px-5 py-4 tabular-nums">
+									{customer.bookings > 0 ? (
+										<a
+											href={`/admin/?${new URLSearchParams({ show: 'all', q: customer.email })}`}
+											class="text-gold underline underline-offset-4 hover:no-underline"
+										>
+											{customer.bookings}
+											<span class="sr-only"> by {customer.name}</span>
+										</a>
+									) : (
+										0
+									)}
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		)
+	}
+	{
+		customers.length > shown.length && (
+			<p class="text-sm text-muted-foreground">
+				Showing the newest {shown.length}. Search to find the others.
+			</p>
+		)
+	}
+</AdminLayout>

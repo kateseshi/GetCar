@@ -23,7 +23,7 @@ const formAction = `${actions.signup}&next=${encodeURIComponent(next)}`;
 const loginHref = `/login/?next=${encodeURIComponent(next)}`;
 ---
 
-<PageLayout title="Create an account — GetCar" heading="Create an account" intro="One account for booking, your bookings and notifications.">
+<PageLayout noindex title="Create an account — GetCar" heading="Create an account" intro="One account for booking, your bookings and notifications.">
 	<form method="POST" action={formAction} class="max-w-md space-y-5" novalidate>
 		<FormMessage tone="error" message={formError(result?.error)} />
 		<Field name="name" value={values.name} label="Full name" autocomplete="name" required error={errors.name} />
@@ -45,6 +45,9 @@ const loginHref = `/login/?next=${encodeURIComponent(next)}`;
 		>
 			Create account
 		</button>
+		<p class="text-sm text-muted-foreground">
+			We use your details only for your bookings. <a href="/privacy/" class="text-gold underline underline-offset-4 hover:no-underline">What we store about you</a>
+		</p>
 		<p class="text-sm text-muted-foreground">
 			Already have an account? <a href={loginHref} class="text-gold underline underline-offset-4 hover:no-underline">Sign in</a>
 		</p>

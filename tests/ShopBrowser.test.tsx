@@ -1,12 +1,13 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import ShopBrowser from '@/components/ShopBrowser';
 import { cars } from '@/data/cars';
 
 import { priceText } from './price';
-import { GetCarEventHub } from '@/lib/eventHub';
+import { DEFAULT_FILTER, GetCarEventHub } from '@/lib/eventHub';
+import { syncUrl } from '@/lib/urlSync';
 
 const renderCatalog = () => {
 	const user = userEvent.setup();
@@ -22,6 +23,9 @@ const cardNames = () =>
 const cardPrices = () => cardNames().map((name) => cars.find((car) => car.name === name)!.price);
 
 const count = () => screen.getByText(/^\d+ cars?$/).textContent;
+
+const openLink = (link: string) => window.history.replaceState(null, '', link);
+const address = () => window.location.href.slice(window.location.origin.length);
 
 describe('ShopBrowser: search and filters', () => {
 	it('shows all 12 cars in Featured order at first', () => {
@@ -100,38 +104,82 @@ describe('ShopBrowser: search and filters', () => {
 	it('TC-11: booking is per car; the catalog explains how to book', () => {
 		renderCatalog();
 		expect(screen.queryByRole('button', { name: /reserve online/i })).not.toBeInTheDocument();
-		expect(screen.getByText('Open a car to book it online. You pay at pickup.')).toBeInTheDocument();
+		expect(screen.getByText('Open a car to book it. You can pay online or at pickup.')).toBeInTheDocument();
 	});
 });
 
 describe('ShopBrowser: Observer wiring', () => {
-	it('updates when any publisher sends a filter event through the shared hub', () => {
-		renderCatalog();
+	it('one published event reaches both listeners: the catalog and the address', async () => {
+		openLink('/cars/?from=ad#top');
+		const hub = GetCarEventHub.shared();
+		syncUrl(hub); // added by the /cars/ page; the catalog adds its own listener
+		const { user, search } = renderCatalog();
+		expect(hub.listenerCount).toBe(2);
 
-		act(() => GetCarEventHub.shared().publish({ category: 'Sports', query: '', trip: 'day' }));
+		act(() => hub.publish({ category: 'Sports', query: '', trip: 'day' }));
 
 		expect(cardNames()).toEqual(['Porsche 911 Turbo S', 'Ferrari Roma', 'McLaren Artura']);
+		expect(address()).toBe('/cars/?from=ad&category=Sports#top'); // the rest of the link stays
+
+		// When the browser refuses to change the address, the catalog still works.
+		const refuse = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {
+			throw new DOMException('Too many calls', 'SecurityError');
+		});
+		await user.type(search, 'roma');
+		expect(refuse).toHaveBeenCalled();
+		expect(cardNames()).toEqual(['Ferrari Roma']);
+		refuse.mockRestore();
 	});
 
-	it('unsubscribes from the hub when it unmounts', () => {
+	it('both listeners stop when they unsubscribe', () => {
+		const hub = GetCarEventHub.shared();
+		const stopUrl = syncUrl(hub);
 		const { unmount } = render(<ShopBrowser cars={cars} />);
-		expect(GetCarEventHub.shared().listenerCount).toBe(1);
+		expect(hub.listenerCount).toBe(2);
+
 		unmount();
-		expect(GetCarEventHub.shared().listenerCount).toBe(0);
+		expect(hub.listenerCount).toBe(1);
+		stopUrl();
+		expect(hub.listenerCount).toBe(0);
+
+		const publish = vi.spyOn(hub, 'publish');
+		window.dispatchEvent(new PopStateEvent('popstate'));
+		expect(publish).not.toHaveBeenCalled();
 	});
 
-	it('opens pre-filtered from the URL, e.g. /cars/?category=SUV&trip=week&q=g 63', () => {
-		window.history.replaceState(null, '', '/cars/?category=SUV&trip=week&q=g%2063');
-		renderCatalog();
-
+	it('keeps the filters in the link: open it, change them by hand, refresh, go back', async () => {
+		openLink('/cars/?category=SUV&trip=week&q=g%2063');
+		syncUrl(GetCarEventHub.shared());
+		const { user, search } = renderCatalog();
 		expect(cardNames()).toEqual(['Mercedes-AMG G 63']);
 		expect(screen.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true');
-		expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('g 63');
+		expect(search).toHaveValue('g 63');
+
+		await user.clear(search);
+		await user.click(screen.getByRole('radio', { name: 'Sedan' }));
+		await user.type(search, ' rolls ');
+		expect(address()).toBe('/cars/?category=Sedan&trip=week&q=rolls');
+
+		cleanup(); // a refresh: the page starts again from its address
+		renderCatalog();
+		expect(cardNames()).toEqual(['Rolls-Royce Ghost']);
+		expect(screen.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true');
+
+		openLink('/cars/?category=SUV'); // Back after "Back to top": same page, older address
+		act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+		expect(cardNames()).toEqual(cars.filter((car) => car.category === 'SUV').map((car) => car.name));
+
+		act(() => GetCarEventHub.shared().publish(DEFAULT_FILTER));
+		expect(address()).toBe('/cars/');
 	});
 
-	it('ignores unknown URL values', () => {
-		window.history.replaceState(null, '', '/cars/?category=Compact&trip=month');
-		renderCatalog();
-		expect(cardNames()).toHaveLength(cars.length);
+	it('ignores unknown values in the link', () => {
+		for (const link of ['/cars/?category=Compact&trip=month', '/cars/?trip=toString']) {
+			openLink(link);
+			renderCatalog();
+			expect(cardNames()).toHaveLength(cars.length);
+			expect(screen.getByText(priceText(890_000))).toBeInTheDocument(); // Cullinan at the 1-day rate
+			cleanup();
+		}
 	});
 });

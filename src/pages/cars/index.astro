@@ -7,7 +7,7 @@ import { withPhoto } from '@/lib/images';
 const catalog = cars.map(withPhoto);
 ---
 
-<BaseLayout title="Cars — GetCar" description="Browse rental cars in Almaty. Filter by category, compare daily and weekly rates.">
+<BaseLayout title="Cars — GetCar" description="Browse luxury cars for rent in Almaty. Filter by body type and compare daily and weekly rates.">
 	<div class="bg-surface">
 		<div class="container-page space-y-10 py-12 sm:py-16">
 			<header class="space-y-4">
@@ -17,4 +17,12 @@ const catalog = cars.map(withPhoto);
 			<ShopBrowser client:load cars={catalog} />
 		</div>
 	</div>
+
+	<script>
+		// The address bar listens to the same hub as the catalog, so the chosen filters stay in the link.
+		import { GetCarEventHub } from '@/lib/eventHub';
+		import { syncUrl } from '@/lib/urlSync';
+
+		syncUrl(GetCarEventHub.shared());
+	</script>
 </BaseLayout>

@@ -1,0 +1,144 @@
+---
+/**
+ * /pay/{booking number}/ — pay for a booking online, in test mode. The bank
+ * sends the customer back here with ?back=1. Only for the customer's own booking.
+ */
+import { actions } from 'astro:actions';
+import { ArrowLeft, ShieldAlert } from 'lucide-react';
+
+import FormMessage from '@/components/account/FormMessage.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatPrice, getCarBySlug } from '@/data/cars';
+import { bookingStage, formatDisplayDate, todayInAlmaty } from '@/lib/booking';
+import { withPhoto } from '@/lib/images';
+import { formError } from '@/lib/server/forms';
+import { TEST_CARD, TEST_DATA_URL } from '@/lib/server/halyk';
+import { settleUnfinished } from '@/lib/server/payments';
+import { listReservations } from '@/lib/server/reservations';
+
+export const prerender = false;
+
+const { id = '' } = Astro.params;
+const user = Astro.locals.user;
+if (!user) return Astro.redirect(`/login/?next=${encodeURIComponent(`/pay/${id}/`)}`);
+
+const started = Astro.getActionResult(actions.pay);
+if (started?.data) return Astro.redirect(started.data.url);
+
+await settleUnfinished({ user: user.id });
+const booking = listReservations(user.id).find((own) => String(own.id) === id);
+if (!booking) return new Response(null, { status: 404 });
+if (booking.payment === 'paid') return Astro.redirect(`/account/?paid=${booking.id}#bookings`);
+if (bookingStage(booking, todayInAlmaty()) !== 'upcoming') return Astro.redirect('/account/#bookings');
+
+const car = getCarBySlug(booking.carSlug);
+const photo = car && withPhoto(car).exterior;
+const declined = Astro.url.searchParams.has('back') && booking.payment === 'failed';
+const error = formError(started?.error) ?? (declined ? 'The payment didn’t go through, and nothing was charged. Your booking is still confirmed: try again, or pay at pickup.' : undefined);
+
+const card = [
+	{ label: 'Card number', value: TEST_CARD.number },
+	{ label: 'Valid until', value: TEST_CARD.expires },
+	{ label: 'Code', value: TEST_CARD.code },
+];
+const link = 'text-gold underline underline-offset-4 hover:no-underline';
+const outline =
+	'inline-flex h-11 items-center justify-center rounded-full border border-white/15 px-5 text-sm font-semibold hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+---
+
+<BaseLayout title={`Pay for the ${booking.carName} — GetCar`} noindex>
+	<div class="container-page py-10 sm:py-14">
+		<a href="/account/#bookings" class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+			<ArrowLeft aria-hidden className="size-4" />
+			My bookings
+		</a>
+
+		{/* Before everything else, so that it is on the screen when the bank sends the customer back. */}
+		<div class="mt-6 empty:hidden">
+			<FormMessage tone="error" message={error} />
+			{
+				booking.payment === 'pending' && (
+					<p role="status" class="rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-gold-light">
+						The bank hasn’t confirmed your last payment. If you have just paid,{' '}
+						<a href={`/pay/${booking.id}/?back=1`} class="font-semibold underline underline-offset-4 hover:no-underline">
+							check again
+						</a>{' '}
+						in a minute. If not, start a new one below.
+					</p>
+				)
+			}
+		</div>
+
+		<div class="mt-8 grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+			<div class="space-y-5">
+				{
+					photo && (
+						<div class="aspect-[8/5] overflow-hidden rounded-2xl border bg-raised">
+							<img src={photo} alt={booking.carName} class="size-full object-cover" />
+						</div>
+					)
+				}
+				<h1 class="display-lg">Pay for the {booking.carName}</h1>
+				<p class="text-muted-foreground">
+					{formatDisplayDate(booking.startDate)} → {formatDisplayDate(booking.endDate)} · {booking.days}{' '}
+					{booking.days === 1 ? 'day' : 'days'}
+				</p>
+				<p class="font-display text-4xl text-gold tabular-nums">{formatPrice(booking.total)}</p>
+				<p class="max-w-prose text-sm text-muted-foreground">
+					Your booking is confirmed either way. If you’d rather not pay now, <a href={`/account/?booked=${booking.id}#bookings`} class={link}>pay at pickup</a>.
+				</p>
+			</div>
+
+			<div class="space-y-5">
+				<p class="flex items-start gap-3 rounded-2xl border bg-surface p-5 text-sm">
+					<ShieldAlert aria-hidden className="size-5 shrink-0 text-gold" />
+					<span>
+						<strong class="font-semibold">Test mode: no real money moves.</strong> Never type the number of a real card, here or on the bank’s page.
+					</span>
+				</p>
+
+				<section aria-labelledby="bank-heading" class="space-y-4 rounded-2xl border bg-surface p-5 sm:p-6">
+					<h2 id="bank-heading" class="display-md">Halyk Bank’s test page</h2>
+					<p class="text-sm text-muted-foreground">
+						This is the bank’s own payment page. Pay there with a card that the bank made up for testing:
+					</p>
+					<dl class="grid gap-3 rounded-xl bg-raised p-4 text-sm sm:grid-cols-[2fr_1fr_1fr]">
+						{
+							card.map(({ label, value }) => (
+								<div>
+									<dt class="text-xs text-muted-foreground">{label}</dt>
+									<dd class="font-medium whitespace-nowrap tabular-nums">{value}</dd>
+								</div>
+							))
+						}
+					</dl>
+					<p class="text-sm text-muted-foreground">
+						When the bank says that you have paid, press “Close” there to come back.{' '}
+						<a href={TEST_DATA_URL} target="_blank" rel="noopener" class={link}>Other test cards<span class="sr-only"> (opens in a new tab)</span></a>
+					</p>
+					<form method="POST" action={actions.pay}>
+						<input type="hidden" name="id" value={booking.id} />
+						<button
+							type="submit"
+							name="method"
+							value="halyk"
+							class="bg-gold-sheen inline-flex h-12 w-full items-center justify-center rounded-full px-6 text-sm font-semibold transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+						>
+							Go to the bank’s page
+						</button>
+					</form>
+				</section>
+
+				<section aria-labelledby="practice-heading" class="space-y-4 rounded-2xl border bg-surface p-5 sm:p-6">
+					<h2 id="practice-heading" class="display-md">Practice card</h2>
+					<p class="text-sm text-muted-foreground">Nothing to type, and it works without internet. Nothing is sent to a bank.</p>
+					<form method="POST" action={actions.pay} class="flex flex-wrap gap-3">
+						<input type="hidden" name="id" value={booking.id} />
+						<button type="submit" name="method" value="practice" class={outline}>Pay with a card that works</button>
+						<button type="submit" name="method" value="practice-declined" class={outline}>Try a card that is declined</button>
+					</form>
+				</section>
+			</div>
+		</div>
+	</div>
+</BaseLayout>

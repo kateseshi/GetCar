@@ -2,9 +2,10 @@
  * GetCarEventHub — Singleton (spec §4.1) + Observer (spec §4.2).
  *
  * Singleton: one hub per loaded module, reached through GetCarEventHub.shared().
- * Observer: catalog controls publish a FilterEvent; every subscriber
- * (e.g. ShopBrowser) receives it. subscribe() returns an unsubscribe function,
- * so React can clean up with `useEffect(() => hub.subscribe(setState), [])`.
+ * Observer: catalog controls publish a FilterEvent; every subscriber receives it.
+ * There are two: ShopBrowser re-renders the cards, urlSync updates the address.
+ * subscribe() returns an unsubscribe function, so React can clean up with
+ * `useEffect(() => hub.subscribe(setState), [])`.
  */
 import type { CarCategory } from '@/data/cars';
 import type { Trip } from '@/lib/rateStrategies';

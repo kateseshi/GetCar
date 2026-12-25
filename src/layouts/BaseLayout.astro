@@ -2,31 +2,56 @@
 import '@/styles/global.css';
 import Footer from '@/components/Footer.astro';
 import Header from '@/components/Header.astro';
+import { SITE_IMAGES } from '@/lib/images';
 
 interface Props {
 	title?: string;
 	description?: string;
 	/** "overlay" puts a transparent header over a dark hero (home page). */
 	header?: 'overlay' | 'solid';
+	/** Picture for link previews, a JPG under /public. Defaults to the GetCar line-up. */
+	picture?: { src: string; width: number; height: number; alt: string };
+	/** Keeps the page out of search results: sign-in, booking and account pages, and the 404 page. */
+	noindex?: boolean;
 }
 
 const {
-	title = 'GetCar — Car rental in Almaty',
-	description = 'Short-term car rental in Almaty. Browse cars, compare daily and weekly rates.',
+	title = 'GetCar — Luxury car rental in Almaty',
+	description = 'Rent a Rolls-Royce, Ferrari or Porsche in Almaty by the day or by the week. See the price in tenge and book online.',
 	header = 'solid',
+	picture = SITE_IMAGES.preview,
+	noindex = false,
 } = Astro.props;
+
+// Full addresses, built from `site` in astro.config.mjs: preview apps and search engines need them.
+const address = new URL(Astro.url.pathname, Astro.site);
+const pictureAddress = new URL(picture.src, Astro.site);
 ---
 
 <html lang="en" id="top">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
 		<meta name="description" content={description} />
+		{noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={address} />}
+
+		{/* Link previews in WhatsApp, Telegram and other apps */}
+		<meta property="og:site_name" content="GetCar" />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		{!noindex && <meta property="og:url" content={address} />}
+		<meta property="og:image" content={pictureAddress} />
+		<meta property="og:image:width" content={String(picture.width)} />
+		<meta property="og:image:height" content={String(picture.height)} />
+		<meta property="og:image:alt" content={picture.alt} />
+		<meta name="twitter:card" content="summary_large_image" />
+
 		<meta name="theme-color" content="#111111" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
-		<title>{title}</title>
 	</head>
 	<body class="flex min-h-screen flex-col bg-background text-foreground antialiased">
 		<Header variant={header} />
@@ -34,5 +59,12 @@ const {
 			<slot />
 		</main>
 		<Footer />
+
+		<script>
+			// From the first click or key press on, links within the page glide to their target (global.css).
+			for (const action of ['pointerdown', 'keydown']) {
+				addEventListener(action, () => document.documentElement.classList.add('glide'), { once: true });
+			}
+		</script>
 	</body>
 </html>
