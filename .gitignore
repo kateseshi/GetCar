@@ -13,4 +13,5 @@ reports/tmp/
 test-results/
 playwright-report/
 reports/playwright/
-data/
+# The real database, in the top folder only: src/data/ holds code
+/data/
