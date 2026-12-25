@@ -111,8 +111,7 @@ node scripts/make-admin.mjs you@example.com --remove   # take it away
 
 The Contact page has a map of the office (Leaflet, with map pictures from
 OpenStreetMap). The address, its place on the map and the opening hours are in
-`src/data/office.ts`, and every page takes them from there. 71 Al-Farabi Avenue is
-a whole campus, so the pin is on its main building.
+`src/data/office.ts`, and every page takes them from there.
 
 ## Link previews and search engines
 

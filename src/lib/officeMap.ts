@@ -5,7 +5,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
-import { OFFICE, OFFICE_ADDRESS, OFFICE_HOURS } from '@/data/office';
+import { OFFICE, OFFICE_HOURS } from '@/data/office';
 
 /** Street level: a few blocks around the office. */
 const ZOOM = 16;
@@ -51,12 +51,15 @@ export function showOfficeMap(container: HTMLElement, onPictures: (arrived: bool
 		.on('tileerror', () => !arrived && onPictures(false))
 		.addTo(map);
 
+	// A line for each part of the address. The city is clear from the map.
+	const label = ['<strong>GetCar office</strong>', ...OFFICE.place.split(', '), OFFICE_HOURS].join('<br>');
 	L.marker(office, {
 		title: 'GetCar office',
 		icon: L.divIcon({ className: 'office-pin', html: PIN, iconSize: [32, 42], iconAnchor: [16, 41], popupAnchor: [0, -36] }),
 	})
 		.addTo(map)
-		.bindPopup(`<strong>GetCar office</strong><br>${OFFICE_ADDRESS}<br>${OFFICE_HOURS}`)
+		// On a phone, a wider label would go under the buttons and push the office off the middle.
+		.bindPopup(label, { maxWidth: Math.min(300, container.clientWidth - 130) })
 		.openPopup();
 
 	const back = new L.Control({ position: 'topleft' });

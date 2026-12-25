@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OFFICE, OFFICE_ADDRESS, OFFICE_HOURS, OFFICE_LINKS } from '@/data/office';
+import { OFFICE, OFFICE_HOURS, OFFICE_LINKS } from '@/data/office';
 import { showOfficeMap } from '@/lib/officeMap';
 
 describe('the office', () => {
@@ -38,7 +38,9 @@ describe('the map', () => {
 	it('shows the pin with the address and opening hours, and credits OpenStreetMap', () => {
 		showOfficeMap(container);
 		expect(container.querySelector('.office-pin')).toHaveAttribute('title', 'GetCar office');
-		expect(container.querySelector('.leaflet-popup-content')).toHaveTextContent(`GetCar office${OFFICE_ADDRESS}${OFFICE_HOURS}`);
+		// Each part of the address has a line of its own.
+		const lines = container.querySelector('.leaflet-popup-content')!.innerHTML.split('<br>');
+		expect(lines).toEqual(['<strong>GetCar office</strong>', ...OFFICE.place.split(', '), OFFICE_HOURS]);
 		expect(container.querySelector('.leaflet-control-attribution')).toHaveTextContent('© OpenStreetMap contributors');
 	});
 

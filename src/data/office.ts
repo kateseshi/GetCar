@@ -1,14 +1,13 @@
 /**
  * Where the office is and when it is open. Change it here, and the map, the
  * links and the texts on the site follow. The latitude and longitude place the
- * pin: right-click a spot in Google Maps to see both. This address is a whole
- * campus, so the pin is on its main building.
+ * pin: right-click a spot in Google Maps to see both.
  */
 export const OFFICE = {
-	place: '71 Al-Farabi Avenue',
+	place: 'Deniz Park Business Center, 71 Al-Farabi Avenue',
 	city: 'Almaty',
-	latitude: 43.2252,
-	longitude: 76.9217,
+	latitude: 43.2175,
+	longitude: 76.9266,
 	opens: '9:00',
 	closes: '21:00',
 };

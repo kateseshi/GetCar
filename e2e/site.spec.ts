@@ -155,6 +155,13 @@ test('contact page: the office on a map that moves, zooms and finds its way back
 	await expect(map.locator('.leaflet-popup')).toHaveCSS('opacity', '1'); // it has faded in
 	await expectAccessible(page);
 
+	// The label fits on the map. A wider one would push the office off the middle.
+	const middle = async (part: typeof pin) => {
+		const box = (await part.boundingBox())!;
+		return box.x + box.width / 2;
+	};
+	expect(Math.abs((await middle(pin)) - (await middle(map)))).toBeLessThan(2);
+
 	// Zoom with the button, move with the arrow keys, then go back.
 	const pinX = async () => Math.round((await pin.boundingBox())!.x);
 	const start = await pinX();
