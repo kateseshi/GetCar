@@ -1,17 +1,17 @@
 # GetCar security and quality report (spec §7.4)
 
-Run on 23 December 2026, on branch `setup/phase-0`. Re-run before submission with the commands below.
+Run on 26 December 2026, on branch `setup/phase-0`. Re-run before submission with the commands below.
 
 ## Summary
 
 | Check | Tool | Result |
 |---|---|---|
 | Static analysis (lint + security rules) | ESLint 10, typescript-eslint, eslint-plugin-security, eslint-plugin-astro, eslint-plugin-react-hooks | 0 errors, 0 warnings, after fixes (see below) |
-| Static analysis (SAST) | Semgrep 1.190, rule sets `p/typescript`, `p/react`, `p/javascript`, `p/secrets` | 110 rules, 80 files, **0 findings** |
+| Static analysis (SAST) | Semgrep 1.190, rule sets `p/typescript`, `p/react`, `p/javascript`, `p/secrets` | 110 rules, 82 files, **0 findings** |
 | Dependency vulnerabilities | `npm audit` | **0 vulnerabilities**, after three overrides (see below) |
 | Secrets and payment data | Pattern search of source, built site and the full git history | None found |
 | Types | `astro check` | 0 errors, 0 warnings, 1 hint (a deprecated helper in `eslint.config.js`) |
-| Unit and component tests | Vitest | 144 / 144 passed. Coverage: 96.77% of statements, 92.92% of branches (minimum 80%) |
+| Unit and component tests | Vitest | 160 / 160 passed. Coverage: 96.9% of statements, 92.97% of branches (minimum 80%) |
 | Browsers (production build) | Playwright | 39 / 39 passed in Chromium, WebKit (Safari engine) and WebKit on an iPhone 13 viewport. Firefox not run, see below |
 | Accessibility | axe-core, run inside the browser tests | 0 problems on the public, sign-in, sign-up, booking, payment, account, notification and staff pages |
 
@@ -61,6 +61,7 @@ The home, catalog, car and information pages are static. Sign-in, sign-up, booki
 | 10 | **After paying, the built site could send the customer to `http://localhost:4321`** instead of the address they were using, because behind a web server the site doesn't know its own address. | Functional bug, found by the browser tests | The return address now comes from the customer's browser (`siteAddress` in `src/actions/index.ts`). |
 | 11 | The booking page of a car that doesn't exist answered with a server error (500) | Functional bug | It now answers "Page not found" (404). Covered by a browser test. |
 | 12 | Emails and IP addresses of failed sign-ins stayed in memory until the server was restarted | Low (privacy) | They are forgotten after 15 minutes, when they no longer count. Covered by a unit test. |
+| 13 | **The server accepted two staff steps that the staff page never offers:** "Picked up" and "Cancel" for a booking whose days had passed without a pickup. The page and the server each had their own copy of the rules, and the copies had drifted apart. | Functional bug. Needs an admin and a hand-made request. | The rules are now written once, in `src/lib/bookingStates.ts`, and both the pages and the server ask there. A unit test tries every step in every state. |
 
 ## Known limits
 
@@ -75,7 +76,7 @@ The home, catalog, car and information pages are static. Sign-in, sign-up, booki
 
 - **Firefox:** Playwright's Firefox does not start on this PC. Windows reports a "side-by-side configuration" error, usually a missing Microsoft Visual C++ runtime. Install it (admin), then run `npx playwright test --project=firefox`, or check the site by hand in Firefox.
 - **Real Safari on macOS / iOS:** WebKit was tested on Windows through Playwright. It is the same engine, but not Apple's Safari build.
-- **`.astro` templates and Semgrep:** 30 of the 80 scanned files are `.astro` files, which Semgrep's TypeScript and React rules do not cover. ESLint (`eslint-plugin-astro`) and the browser tests cover them.
+- **`.astro` templates and Semgrep:** 30 of the 82 scanned files are `.astro` files, which Semgrep's TypeScript and React rules do not cover. ESLint (`eslint-plugin-astro`) and the browser tests cover them.
 - **HTTPS and HSTS:** these depend on the host the site is deployed to, which is not chosen yet.
 
 ## How to re-run

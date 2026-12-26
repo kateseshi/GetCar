@@ -12,7 +12,8 @@
 import { randomInt } from 'node:crypto';
 
 import { formatPrice, getCarBySlug } from '@/data/cars';
-import { todayInAlmaty, type BookingStage } from '@/lib/booking';
+import { todayInAlmaty } from '@/lib/booking';
+import { stateOf, type BookingFacts, type BookingState } from '@/lib/bookingStates';
 import { bankFor, type BankPayment, type PayMethod } from '@/lib/server/banks';
 import { getDb, transaction } from '@/lib/server/db';
 import { notify } from '@/lib/server/notifications';
@@ -65,15 +66,25 @@ export async function startPayment(
 	returnUrl: string,
 	now = new Date(),
 ): Promise<StartResult> {
-	const payment = getDb()
-		.prepare(
-			`INSERT INTO payments (reservation_id, method, invoice, amount, status, created_at)
-			 SELECT reservation_id, ?, ?, total_price, 'pending', ? FROM reservations
-			 WHERE reservation_id = ? AND user_id = ? AND status = 'confirmed' AND picked_up_at IS NULL AND end_date > ?
-			   AND NOT EXISTS (SELECT 1 FROM payments AS other WHERE other.reservation_id = reservations.reservation_id AND other.status = 'paid')
-			 RETURNING *`,
-		)
-		.get(method, newInvoice(), now.toISOString(), reservationId, userId, todayInAlmaty(now)) as Payment | undefined;
+	const db = getDb();
+	const payment = transaction(db, () => {
+		const booking = db
+			.prepare(
+				`SELECT status, start_date AS startDate, end_date AS endDate, picked_up_at AS pickedUpAt, returned_at AS returnedAt
+				 FROM reservations WHERE reservation_id = ? AND user_id = ?`,
+			)
+			.get(reservationId, userId) as BookingFacts | undefined;
+		if (!booking || !stateOf(booking, todayInAlmaty(now)).canPay) return undefined;
+		return db
+			.prepare(
+				`INSERT INTO payments (reservation_id, method, invoice, amount, status, created_at)
+				 SELECT reservation_id, ?, ?, total_price, 'pending', ? FROM reservations
+				 WHERE reservation_id = ?
+				   AND NOT EXISTS (SELECT 1 FROM payments AS other WHERE other.reservation_id = reservations.reservation_id AND other.status = 'paid')
+				 RETURNING *`,
+			)
+			.get(method, newInvoice(), now.toISOString(), reservationId) as Payment | undefined;
+	});
 	if (!payment) return { ok: false, reason: 'not-payable' };
 	try {
 		return { ok: true, url: await bankFor(method).payPage(payment, { description: 'GetCar: car rental', returnUrl }) };
@@ -175,11 +186,11 @@ export function hasOpenPayments(userId: number): boolean {
 }
 
 /** How a booking is paid, in words. Nothing for one that is over and was never paid online. */
-export function paymentText(payment: PaymentStatus | null, stage: BookingStage): string | undefined {
+export function paymentText(payment: PaymentStatus | null, state: BookingState): string | undefined {
 	if (payment === 'paid') return 'Paid online';
 	if (payment === 'refunding') return 'Refund on its way';
 	if (payment === 'refunded') return 'Refunded';
-	if (stage !== 'upcoming') return undefined;
+	if (!state.canPay) return undefined;
 	return payment === 'pending' ? 'Online payment not finished' : 'Pay at pickup';
 }
 

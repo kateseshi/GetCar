@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Cancelled, Upcoming, type BookingFacts } from '@/lib/bookingStates';
 import { listBookings, recordHandover } from '@/lib/server/admin';
 import { createUser } from '@/lib/server/auth';
 import type { Bank, BankState, PayMethod } from '@/lib/server/banks';
@@ -306,7 +307,10 @@ describe('deleting an account with payments', () => {
 
 describe('words for a payment', () => {
 	it('say what is known, and nothing where it would not help', () => {
-		expect((['paid', 'refunding', 'refunded', 'pending', 'failed', null] as const).map((payment) => paymentText(payment, 'upcoming'))).toEqual([
+		const facts: BookingFacts = { status: 'confirmed', startDate: '2026-12-26', endDate: '2026-12-28', pickedUpAt: null, returnedAt: null };
+		const upcoming = new Upcoming(facts, '2026-12-23');
+		const cancelled = new Cancelled({ ...facts, status: 'cancelled' }, '2026-12-23');
+		expect((['paid', 'refunding', 'refunded', 'pending', 'failed', null] as const).map((payment) => paymentText(payment, upcoming))).toEqual([
 			'Paid online',
 			'Refund on its way',
 			'Refunded',
@@ -314,7 +318,7 @@ describe('words for a payment', () => {
 			'Pay at pickup',
 			'Pay at pickup',
 		]);
-		expect((['paid', 'refunded', 'failed', null] as const).map((payment) => paymentText(payment, 'cancelled'))).toEqual(['Paid online', 'Refunded', undefined, undefined]);
+		expect((['paid', 'refunded', 'failed', null] as const).map((payment) => paymentText(payment, cancelled))).toEqual(['Paid online', 'Refunded', undefined, undefined]);
 		expect((['refunded', 'refunding', 'failed', null] as const).map(refundText)).toEqual([
 			'The money was sent back to the card.',
 			'The bank isn’t answering, so the money goes back to the card a little later.',

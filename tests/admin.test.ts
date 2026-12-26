@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { bookingStage } from '@/lib/booking';
+import { Out, Returned, Upcoming } from '@/lib/bookingStates';
 import { listBookings, listCustomers, recordHandover, type BookingView } from '@/lib/server/admin';
 import { createSession, createUser, getSessionUser } from '@/lib/server/auth';
 import { getDb, openDatabase, useTestDatabase } from '@/lib/server/db';
@@ -57,9 +57,12 @@ describe('list of bookings', () => {
 		const missed = book(aida, 'mercedes-eqs-580', '2026-12-10', '2026-12-12', '2026-12-10');
 		const returned = book(timur, 'bentley-flying-spur', '2026-12-12', '2026-12-14', '2026-12-12');
 		const cancelled = book(aida, 'rolls-royce-ghost', '2026-12-28', '2026-12-30');
-		for (const id of [lateBack, backToday, returned]) expect(recordHandover(id, 'picked-up', NOON)).toBe(true);
+		// Each of these cars was picked up on its first day.
+		expect(recordHandover(lateBack, 'picked-up', new Date('2026-12-18T07:00:00Z'))).toBe(true);
+		expect(recordHandover(backToday, 'picked-up', new Date('2026-12-16T07:00:00Z'))).toBe(true);
+		expect(recordHandover(returned, 'picked-up', new Date('2026-12-12T07:00:00Z'))).toBe(true);
 		expect(recordHandover(returned, 'returned', NOON)).toBe(true);
-		expect(await cancelReservation(cancelled, 'staff')).not.toBeNull();
+		expect(await cancelReservation(cancelled, 'staff', TODAY)).not.toBeNull();
 
 		expect(ids('upcoming')).toEqual([soon, later]);
 		expect(ids('out')).toEqual([lateBack, backToday]);
@@ -69,7 +72,7 @@ describe('list of bookings', () => {
 		expect(Object.fromEntries(listBookings('all', '', TODAY).counts)).toEqual({ upcoming: 2, out: 2, finished: 2, cancelled: 1, all: 7 });
 		expect(listBookings('upcoming', '', TODAY).bookings[0]).toMatchObject({
 			carName: 'BMW i7 xDrive60',
-			stage: 'upcoming',
+			state: { list: 'upcoming' },
 			customer: { name: 'Timur Demo', email: 'timur@example.test', phone: '' },
 		});
 	});
@@ -92,7 +95,7 @@ describe('list of bookings', () => {
 describe('list of customers', () => {
 	it('shows contacts and bookings, never the password', async () => {
 		book(aida, 'ferrari-roma', '2027-01-05', '2027-01-07');
-		await cancelReservation(book(aida, 'bmw-i7', '2027-01-05', '2027-01-07'), 'staff');
+		await cancelReservation(book(aida, 'bmw-i7', '2027-01-05', '2027-01-07'), 'staff', TODAY);
 		const customers = listCustomers();
 		expect(customers.map(({ email, bookings }) => [email, bookings])).toEqual([
 			['timur@example.test', 0],
@@ -104,23 +107,23 @@ describe('list of customers', () => {
 });
 
 describe('handover of a car', () => {
-	const stage = (id: number) => bookingStage(listReservations(aida).find((booking) => booking.id === id)!, TODAY);
+	const state = (id: number) => listReservations(aida, TODAY).find((booking) => booking.id === id)!.state;
 
 	it('goes from picked up to returned, one step at a time, and back again', async () => {
 		const id = book(aida, 'ferrari-roma', TODAY, '2026-12-26');
 		expect(recordHandover(id, 'returned', NOON)).toBe(false);
 		expect(recordHandover(id, 'picked-up', NOON)).toBe(true);
 		expect(recordHandover(id, 'picked-up', NOON)).toBe(false);
-		expect(stage(id)).toBe('out');
+		expect(state(id)).toBeInstanceOf(Out);
 		// A car that is out can't be cancelled any more.
-		expect(await cancelReservation(id, 'staff')).toBeNull();
+		expect(await cancelReservation(id, 'staff', TODAY)).toBeNull();
 
 		expect(recordHandover(id, 'returned', NOON)).toBe(true);
-		expect(stage(id)).toBe('returned');
+		expect(state(id)).toBeInstanceOf(Returned);
 		expect(recordHandover(id, 'undo', NOON)).toBe(true);
-		expect(stage(id)).toBe('out');
+		expect(state(id)).toBeInstanceOf(Out);
 		expect(recordHandover(id, 'undo', NOON)).toBe(true);
-		expect(stage(id)).toBe('upcoming');
+		expect(state(id)).toBeInstanceOf(Upcoming);
 		expect(recordHandover(id, 'undo', NOON)).toBe(false);
 	});
 
@@ -128,7 +131,7 @@ describe('handover of a car', () => {
 		const tomorrow = book(aida, 'ferrari-roma', '2026-12-24', '2026-12-26');
 		expect(recordHandover(tomorrow, 'picked-up', NOON)).toBe(false);
 		const cancelled = book(aida, 'bmw-i7', TODAY, '2026-12-26');
-		await cancelReservation(cancelled, 'staff');
+		await cancelReservation(cancelled, 'staff', TODAY);
 		expect(recordHandover(cancelled, 'picked-up', NOON)).toBe(false);
 		expect(recordHandover(999, 'picked-up', NOON)).toBe(false);
 		expect(recordHandover(999, 'undo', NOON)).toBe(false);
@@ -144,15 +147,15 @@ describe('handover of a car', () => {
 		// Someone else books the free days: the return can't be taken back any more.
 		book(timur, 'ferrari-roma', '2026-12-26', '2026-12-28');
 		expect(recordHandover(id, 'undo', NOON)).toBe(false);
-		expect(stage(id)).toBe('returned');
+		expect(state(id)).toBeInstanceOf(Returned);
 	});
 });
 
 describe('cancelling as staff', () => {
 	it('works from the pickup day on, frees the car and tells the customer', async () => {
 		const id = book(aida, 'ferrari-roma', TODAY, '2026-12-26');
-		expect(await cancelReservation(id, 'staff')).not.toBeNull();
-		expect(await cancelReservation(id, 'staff')).toBeNull();
+		expect(await cancelReservation(id, 'staff', TODAY)).not.toBeNull();
+		expect(await cancelReservation(id, 'staff', TODAY)).toBeNull();
 		expect(bookedRanges('ferrari-roma', TODAY)).toEqual([]);
 		expect(listNotifications(aida)[0]).toMatchObject({ title: 'Booking cancelled: Ferrari Roma', link: '/account/#bookings' });
 		expect(listNotifications(aida)[0].body).toContain('GetCar had to cancel your booking for 23 Dec 2026 to 26 Dec 2026.');

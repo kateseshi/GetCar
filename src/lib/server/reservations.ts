@@ -10,25 +10,20 @@ import { formatPrice, getCarBySlug } from '@/data/cars';
 import { OFFICE_ADDRESS } from '@/data/office';
 import type { BookedRange } from '@/lib/availability';
 import { checkDates, formatDisplayDate, quote, rentalDays, todayInAlmaty, type DateProblem } from '@/lib/booking';
+import { stateOf, type BookingFacts, type BookingState } from '@/lib/bookingStates';
 import { getDb, transaction } from '@/lib/server/db';
 import { notify } from '@/lib/server/notifications';
 import { PAYMENT_STATUS, settleUnfinished, startRefund, type PaymentStatus } from '@/lib/server/payments';
 
-export type ReservationStatus = 'confirmed' | 'cancelled';
-
-export interface Reservation {
+export interface Reservation extends BookingFacts {
 	id: number;
 	carSlug: string;
 	carName: string;
-	startDate: string;
-	endDate: string;
 	days: number;
 	dailyRate: number;
 	total: number;
-	status: ReservationStatus;
-	/** When staff handed the car over and took it back, recorded on /admin/. */
-	pickedUpAt: string | null;
-	returnedAt: string | null;
+	/** Where the booking is now, and what can be done with it (State pattern). */
+	state: BookingState;
 	/** The online payment, or null if there never was one. */
 	payment: PaymentStatus | null;
 	createdAt: string;
@@ -36,34 +31,45 @@ export interface Reservation {
 
 export interface ReservationRow {
 	reservation_id: number;
+	user_id: number;
 	car_slug: string;
 	start_date: string;
 	end_date: string;
 	days: number;
 	daily_rate: number;
 	total_price: number;
-	status: ReservationStatus;
+	status: BookingFacts['status'];
 	picked_up_at: string | null;
 	returned_at: string | null;
 	payment?: PaymentStatus | null;
 	created_at: string;
 }
 
-export const toReservation = (row: ReservationRow): Reservation => ({
-	id: row.reservation_id,
-	carSlug: row.car_slug,
-	carName: getCarBySlug(row.car_slug)?.name ?? row.car_slug,
-	startDate: row.start_date,
-	endDate: row.end_date,
-	days: row.days,
-	dailyRate: row.daily_rate,
-	total: row.total_price,
-	status: row.status,
-	pickedUpAt: row.picked_up_at,
-	returnedAt: row.returned_at,
-	payment: row.payment ?? null,
-	createdAt: row.created_at,
-});
+export function toReservation(row: ReservationRow, today: string): Reservation {
+	const facts: BookingFacts = {
+		status: row.status,
+		startDate: row.start_date,
+		endDate: row.end_date,
+		pickedUpAt: row.picked_up_at,
+		returnedAt: row.returned_at,
+	};
+	return {
+		...facts,
+		id: row.reservation_id,
+		carSlug: row.car_slug,
+		carName: getCarBySlug(row.car_slug)?.name ?? row.car_slug,
+		days: row.days,
+		dailyRate: row.daily_rate,
+		total: row.total_price,
+		state: stateOf(facts, today),
+		payment: row.payment ?? null,
+		createdAt: row.created_at,
+	};
+}
+
+/** One booking as it is stored. Read it in the transaction that changes it. */
+export const findRow = (reservationId: number): ReservationRow | undefined =>
+	getDb().prepare('SELECT * FROM reservations WHERE reservation_id = ?').get(reservationId) as ReservationRow | undefined;
 
 export type BookingResult =
 	| { ok: true; reservation: Reservation }
@@ -118,7 +124,7 @@ export function createReservation(
 	});
 	if (!row) return { ok: false, reason: 'unavailable' };
 
-	const reservation = toReservation(row);
+	const reservation = toReservation(row, today);
 	notify(userId, {
 		title: `Booking confirmed: ${car.name}`,
 		body: `${formatDisplayDate(reservation.startDate)} to ${formatDisplayDate(reservation.endDate)}, ${days} ${days === 1 ? 'day' : 'days'}, ${formatPrice(reservation.total)}. Pickup: ${OFFICE_ADDRESS}. Pay online or there.`,
@@ -127,19 +133,17 @@ export function createReservation(
 	return { ok: true, reservation };
 }
 
-export function listReservations(userId: number): Reservation[] {
+export function listReservations(userId: number, today = todayInAlmaty()): Reservation[] {
 	const rows = getDb()
 		.prepare(`SELECT *, ${PAYMENT_STATUS} AS payment FROM reservations WHERE user_id = ? ORDER BY start_date DESC, reservation_id DESC`)
 		.all(userId) as unknown as ReservationRow[];
-	return rows.map(toReservation);
+	return rows.map((row) => toReservation(row, today));
 }
-
-const CANCEL = `UPDATE reservations SET status = 'cancelled' WHERE reservation_id = ? AND status = 'confirmed'`;
 
 /**
  * Cancels a booking, tells the customer and sends back what was paid online.
- * Customers can cancel only their own bookings, until the day before pickup;
- * staff any booking, until the car is handed over. Returns null otherwise.
+ * Customers can cancel only their own bookings, and only while the booking's
+ * state allows it. Returns null otherwise.
  */
 export async function cancelReservation(
 	reservationId: number,
@@ -151,12 +155,13 @@ export async function cancelReservation(
 
 	const db = getDb();
 	const result = transaction(db, () => {
-		const row = (
-			by === 'staff'
-				? db.prepare(`${CANCEL} AND picked_up_at IS NULL RETURNING *`).get(reservationId)
-				: db.prepare(`${CANCEL} AND user_id = ? AND start_date > ? RETURNING *`).get(reservationId, by.customer, today)
-		) as (ReservationRow & { user_id: number }) | undefined;
-		return row && { ...toReservation(row), userId: row.user_id, wasPaid: startRefund(reservationId) };
+		const row = findRow(reservationId);
+		if (!row) return null;
+		const { state } = toReservation(row, today);
+		const allowed = by === 'staff' ? state.staffCanCancel : row.user_id === by.customer && state.customerCanCancel;
+		if (!allowed) return null;
+		db.prepare(`UPDATE reservations SET status = 'cancelled' WHERE reservation_id = ?`).run(reservationId);
+		return { ...toReservation({ ...row, status: 'cancelled' }, today), userId: row.user_id, wasPaid: startRefund(reservationId) };
 	});
 	if (!result) return null;
 

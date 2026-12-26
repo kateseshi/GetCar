@@ -1,18 +1,9 @@
 /** Deleting an account with everything that belongs to it. Server-only. */
-import { bookingStage, todayInAlmaty } from '@/lib/booking';
+import { todayInAlmaty } from '@/lib/booking';
 import { isPasswordOf } from '@/lib/server/auth';
 import { getDb, transaction } from '@/lib/server/db';
 import { hasOpenPayments, settleUnfinished } from '@/lib/server/payments';
-import { cancelReservation, listReservations, type Reservation } from '@/lib/server/reservations';
-
-/**
- * True from the pickup day until the car is back, or until the last day has
- * passed if it was never picked up. The account is needed until then.
- */
-export function isUnderWay(booking: Reservation, today = todayInAlmaty()): boolean {
-	const stage = bookingStage(booking, today);
-	return stage === 'out' || (stage === 'upcoming' && booking.startDate <= today);
-}
+import { cancelReservation, listReservations } from '@/lib/server/reservations';
 
 export type DeleteResult = 'deleted' | 'wrong-password' | 'rental-under-way' | 'payment-unfinished';
 
@@ -23,8 +14,8 @@ export type DeleteResult = 'deleted' | 'wrong-password' | 'rental-under-way' | '
  */
 export async function deleteAccount(userId: number, password: string, today = todayInAlmaty()): Promise<DeleteResult> {
 	if (!isPasswordOf(userId, password)) return 'wrong-password';
-	const current = () => listReservations(userId).filter((booking) => ['upcoming', 'out'].includes(bookingStage(booking, today)));
-	if (current().some((booking) => isUnderWay(booking, today))) return 'rental-under-way';
+	const current = () => listReservations(userId, today).filter(({ state }) => state.isCurrent);
+	if (current().some(({ state }) => state.isUnderWay)) return 'rental-under-way';
 
 	await settleUnfinished({ user: userId });
 	if (hasOpenPayments(userId)) return 'payment-unfinished';

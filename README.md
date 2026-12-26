@@ -3,7 +3,8 @@
 A university project: a car rental website for Almaty with an interactive
 catalog, online booking, accounts, payment in test mode, a staff page and a map
 of the office, built around five design patterns (Singleton, Observer, Strategy,
-Decorator, Factory).
+Decorator, Factory). Two more joined them later: State for the bookings and an
+Adapter to the bank.
 
 Built with Astro 7, React 19, TypeScript (strict), Tailwind CSS v4,
 shadcn/ui (Radix) and Lucide, with a small Node server and SQLite for accounts.
@@ -43,7 +44,7 @@ npm run coverage    # tests with coverage; fails below 80%
 npm run e2e         # build, then browser and accessibility tests (Playwright, axe)
 ```
 
-Results at hand-in: 144 unit and component tests and 39 browser tests pass
+Results at hand-in: 160 unit and component tests and 39 browser tests pass
 (Chromium, WebKit and iPhone-sized WebKit), coverage 97% of statements,
 0 ESLint problems, 0 Semgrep findings, 0 `npm audit` vulnerabilities,
 0 axe accessibility problems.
@@ -57,6 +58,8 @@ Firefox could not be started on the test PC.
 | Strategy | `src/lib/rateStrategies.ts` (cards, car pages, calculator, booking price) and `src/lib/server/banks.ts` (ways to pay) |
 | Decorator | `src/lib/withMileageAllowance.ts` |
 | Factory | `src/components/createVehicleCard.tsx` |
+| State | `src/lib/bookingStates.ts` (what can be done with a booking; asked by the server and by the account, payment and staff pages) |
+| Adapter | `src/lib/server/halyk.ts` (makes the bank's system fit the `Bank` interface in `banks.ts`) |
 
 ## Accounts and booking
 

@@ -7,12 +7,11 @@ import FormMessage from '@/components/account/FormMessage.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { formatPrice } from '@/data/cars';
 import { OFFICE_ADDRESS, OFFICE_MAP, OFFICE_OPEN } from '@/data/office';
-import { bookingStage, formatDayOf, formatDisplayDate, todayInAlmaty } from '@/lib/booking';
+import { formatDayOf, formatDisplayDate } from '@/lib/booking';
 import { PASSWORD_MIN_LENGTH, getUserById } from '@/lib/server/auth';
-import { isUnderWay } from '@/lib/server/deleteAccount';
 import { fieldErrors, formError } from '@/lib/server/forms';
 import { paymentText, refundText, settleUnfinished } from '@/lib/server/payments';
-import { listReservations, type Reservation } from '@/lib/server/reservations';
+import { listReservations } from '@/lib/server/reservations';
 
 export const prerender = false;
 
@@ -31,27 +30,18 @@ const cancel = Astro.getActionResult(actions.cancelBooking);
 const user = getUserById(signedIn.id) ?? signedIn;
 const params = Astro.url.searchParams;
 
-const today = todayInAlmaty();
 await settleUnfinished({ user: user.id });
 const bookings = listReservations(user.id);
 /** The booking that was just made or paid. */
 const booked = bookings.find((booking) => String(booking.id) === params.get('booked'));
 const paid = bookings.find((booking) => String(booking.id) === params.get('paid') && booking.payment === 'paid');
-const isCurrent = (booking: Reservation) => ['upcoming', 'out'].includes(bookingStage(booking, today));
-const current = bookings.filter(isCurrent);
-const past = bookings.filter((booking) => !isCurrent(booking));
-
-function stageText(booking: Reservation): string {
-	const stage = bookingStage(booking, today);
-	if (stage === 'upcoming') return 'Confirmed';
-	if (stage === 'out') return 'In progress';
-	return stage === 'cancelled' ? 'Cancelled' : 'Completed';
-}
+const current = bookings.filter(({ state }) => state.isCurrent);
+const past = bookings.filter(({ state }) => !state.isCurrent);
 
 const profileErrors = fieldErrors(profile?.error);
 const passwordErrors = fieldErrors(password?.error);
 const removalErrors = fieldErrors(removal?.error);
-const underWay = current.some((booking) => isUnderWay(booking, today));
+const underWay = current.some(({ state }) => state.isUnderWay);
 const deletionCancels =
 	current.length > 0 &&
 	`${current.length === 1 ? 'Your upcoming booking is' : `Your ${current.length} upcoming bookings are`} cancelled${current.some((booking) => booking.payment === 'paid') ? ', and what you paid online goes back to your card' : ''}.`;
@@ -129,18 +119,18 @@ const deletionCancels =
 																booking.status === 'confirmed' ? 'bg-gold/15 text-gold' : 'bg-white/10 text-muted-foreground',
 															]}
 														>
-															{stageText(booking)}
+															{booking.state.label}
 														</span>
 													</p>
 													<p class="text-sm text-muted-foreground">
 														{formatDisplayDate(booking.startDate)} → {formatDisplayDate(booking.endDate)} · {booking.days}{' '}
 														{booking.days === 1 ? 'day' : 'days'} · {formatPrice(booking.dailyRate)} a day
 													</p>
-													<p class="text-sm">{paymentText(booking.payment, bookingStage(booking, today))}</p>
+													<p class="text-sm">{paymentText(booking.payment, booking.state)}</p>
 												</div>
 												<div class="flex flex-wrap items-center gap-x-4 gap-y-3 sm:justify-end">
 													<p class="font-display text-2xl text-gold tabular-nums">{formatPrice(booking.total)}</p>
-													{bookingStage(booking, today) === 'upcoming' && booking.payment !== 'paid' && (
+													{booking.state.canPay && booking.payment !== 'paid' && (
 														<a
 															href={`/pay/${booking.id}/`}
 															class="inline-flex h-10 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold whitespace-nowrap text-gold hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
@@ -148,7 +138,7 @@ const deletionCancels =
 															Pay online<span class="sr-only"> for the {booking.carName} booking from {formatDisplayDate(booking.startDate)}</span>
 														</a>
 													)}
-													{booking.status === 'confirmed' && booking.startDate > today && (
+													{booking.state.customerCanCancel && (
 														<details name="cancel-booking" class="group sm:relative">
 															{/* Two steps, because a cancelled booking can't be restored. <details> works without JavaScript.
 															    The question opens under the whole card on phones and under the button on wider screens. */}

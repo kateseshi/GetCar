@@ -2,11 +2,11 @@
  * What staff see and do on /admin/. Server-only. Nothing here checks who is
  * asking: src/middleware.ts guards the pages, and requireAdmin the actions.
  */
-import { bookingStage, todayInAlmaty, type BookingStage } from '@/lib/booking';
+import { todayInAlmaty } from '@/lib/booking';
 import { normalizeEmail, type Role } from '@/lib/server/auth';
 import { getDb, transaction } from '@/lib/server/db';
 import { PAYMENT_STATUS } from '@/lib/server/payments';
-import { overlappingBookings, toReservation, type Reservation, type ReservationRow } from '@/lib/server/reservations';
+import { findRow, overlappingBookings, toReservation, type Reservation, type ReservationRow } from '@/lib/server/reservations';
 
 /** Longest list on one page; the search narrows it down. */
 export const MAX_ROWS = 100;
@@ -18,7 +18,6 @@ export const BOOKING_VIEWS = ['upcoming', 'out', 'finished', 'cancelled', 'all']
 export type BookingView = (typeof BOOKING_VIEWS)[number];
 
 export interface AdminBooking extends Reservation {
-	stage: BookingStage;
 	customer: { name: string; email: string; phone: string };
 }
 
@@ -33,9 +32,6 @@ export interface Customer {
 }
 
 const digits = (text: string) => text.replace(/\D/g, '');
-
-const isInView = (view: BookingView, { stage }: AdminBooking): boolean =>
-	view === 'all' || view === (stage === 'returned' || stage === 'ended' ? 'finished' : stage);
 
 /** True when any of the texts contains the search. A phone number matches however it is spaced. */
 function matches(search: string, phone: string, texts: string[]): boolean {
@@ -57,13 +53,10 @@ export function listBookings(
 		)
 		.all() as unknown as (ReservationRow & AdminBooking['customer'])[];
 	const found = rows
-		.map((row): AdminBooking => {
-			const booking = toReservation(row);
-			return { ...booking, stage: bookingStage(booking, today), customer: { name: row.name, email: row.email, phone: row.phone } };
-		})
+		.map((row): AdminBooking => ({ ...toReservation(row, today), customer: { name: row.name, email: row.email, phone: row.phone } }))
 		.filter(({ id, carName, customer }) => matches(search, customer.phone, [customer.name, customer.email, carName, `#${id}`]));
 
-	const pick = (name: BookingView) => found.filter((booking) => isInView(name, booking));
+	const pick = (name: BookingView) => found.filter(({ state }) => name === 'all' || name === state.list);
 	const bookings = pick(view);
 	// Next pickup first, next return first; everything that is over starts with the latest.
 	if (view === 'out') bookings.sort((a, b) => a.endDate.localeCompare(b.endDate));
@@ -91,35 +84,24 @@ export type HandoverStep = (typeof HANDOVER_STEPS)[number];
 
 /**
  * Records that a car was picked up or came back, or takes the last of these
- * steps back. Returns false when the step doesn't fit the booking (any more).
+ * steps back. Returns false when the booking's state doesn't allow it (any more).
  */
 export function recordHandover(reservationId: number, step: HandoverStep, now = new Date()): boolean {
 	const db = getDb();
-	const change = (sql: string, ...values: (string | number)[]) => db.prepare(sql).run(...values).changes > 0;
+	const save = (sql: string, at: string | null) => db.prepare(sql).run(at, reservationId).changes > 0;
+	const savePickup = (at: string | null) => save('UPDATE reservations SET picked_up_at = ? WHERE reservation_id = ?', at);
+	const saveReturn = (at: string | null) => save('UPDATE reservations SET returned_at = ? WHERE reservation_id = ?', at);
 
-	if (step === 'picked-up') {
-		return change(
-			`UPDATE reservations SET picked_up_at = ?
-			 WHERE reservation_id = ? AND status = 'confirmed' AND picked_up_at IS NULL AND start_date <= ?`,
-			now.toISOString(),
-			reservationId,
-			todayInAlmaty(now),
-		);
-	}
-	if (step === 'returned') {
-		return change(
-			'UPDATE reservations SET returned_at = ? WHERE reservation_id = ? AND picked_up_at IS NOT NULL AND returned_at IS NULL',
-			now.toISOString(),
-			reservationId,
-		);
-	}
 	return transaction(db, () => {
-		const row = db.prepare('SELECT * FROM reservations WHERE reservation_id = ?').get(reservationId) as ReservationRow | undefined;
-		if (!row?.returned_at) {
-			return change('UPDATE reservations SET picked_up_at = NULL WHERE reservation_id = ? AND picked_up_at IS NOT NULL', reservationId);
-		}
+		const row = findRow(reservationId);
+		if (!row) return false;
+		const { state } = toReservation(row, todayInAlmaty(now));
+
+		if (step === 'picked-up') return state.canPickUp && savePickup(now.toISOString());
+		if (step === 'returned') return state.canReturn && saveReturn(now.toISOString());
+		if (state.canUndo === 'pickup') return savePickup(null);
+		if (state.canUndo !== 'return') return false;
 		// The car's remaining days became free when it came back: someone may have booked them.
-		if (overlappingBookings(row.car_slug, row.start_date, row.end_date).length > 0) return false;
-		return change('UPDATE reservations SET returned_at = NULL WHERE reservation_id = ?', reservationId);
+		return overlappingBookings(row.car_slug, row.start_date, row.end_date).length === 0 && saveReturn(null);
 	});
 }

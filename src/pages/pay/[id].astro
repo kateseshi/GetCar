@@ -9,7 +9,7 @@ import { ArrowLeft, ShieldAlert } from 'lucide-react';
 import FormMessage from '@/components/account/FormMessage.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { formatPrice, getCarBySlug } from '@/data/cars';
-import { bookingStage, formatDisplayDate, todayInAlmaty } from '@/lib/booking';
+import { formatDisplayDate } from '@/lib/booking';
 import { withPhoto } from '@/lib/images';
 import { formError } from '@/lib/server/forms';
 import { TEST_CARD, TEST_DATA_URL } from '@/lib/server/halyk';
@@ -29,7 +29,7 @@ await settleUnfinished({ user: user.id });
 const booking = listReservations(user.id).find((own) => String(own.id) === id);
 if (!booking) return new Response(null, { status: 404 });
 if (booking.payment === 'paid') return Astro.redirect(`/account/?paid=${booking.id}#bookings`);
-if (bookingStage(booking, todayInAlmaty()) !== 'upcoming') return Astro.redirect('/account/#bookings');
+if (!booking.state.canPay) return Astro.redirect('/account/#bookings');
 
 const car = getCarBySlug(booking.carSlug);
 const photo = car && withPhoto(car).exterior;

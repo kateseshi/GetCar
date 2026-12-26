@@ -89,19 +89,6 @@ export function checkDates(start: string, end: string, today: string): DateProbl
 	return null;
 }
 
-/** Where a booking is now. Staff record the handover and the return on /admin/. */
-export type BookingStage = 'upcoming' | 'out' | 'returned' | 'ended' | 'cancelled';
-
-export function bookingStage(
-	booking: { status: 'confirmed' | 'cancelled'; endDate: string; pickedUpAt: string | null; returnedAt: string | null },
-	today: string,
-): BookingStage {
-	if (booking.status === 'cancelled') return 'cancelled';
-	if (booking.returnedAt) return 'returned';
-	if (booking.pickedUpAt) return 'out';
-	return booking.endDate > today ? 'upcoming' : 'ended';
-}
-
 /** "18 Dec 2026" */
 export function formatDisplayDate(value: string): string {
 	const date = parseDate(value);

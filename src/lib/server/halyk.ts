@@ -1,7 +1,9 @@
 /**
- * Halyk Bank's ePay in test mode: the bank's real payment page, with cards the
- * bank made up for testing. No real money moves. Server-only.
- * Documentation: https://epayment.kz/docs
+ * halyk — Adapter pattern: makes Halyk Bank's ePay fit the site's own `Bank`
+ * interface. Only this file knows the bank's addresses, tokens and status names.
+ *
+ * Test mode: the bank's real payment page, with cards the bank made up for
+ * testing. No real money moves. Server-only. Documentation: https://epayment.kz/docs
  *
  * The card is typed on the bank's page, so GetCar never sees it. When the
  * customer comes back, the server asks the bank what happened.
