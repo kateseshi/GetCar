@@ -9,6 +9,8 @@ Adapter to the bank.
 Built with Astro 7, React 19, TypeScript (strict), Tailwind CSS v4,
 shadcn/ui (Radix) and Lucide, with a small Node server and SQLite for accounts.
 
+- Defence video (12 minutes): https://youtu.be/f48e0U_txUw
+- Slides: [GetCar_Presentation.pptx](GetCar_Presentation.pptx)
 - Specification: `GetCar_Technical_Specification.docx`
 - Build plan: `PLAN.md`
 - Security and test reports: `reports/SECURITY.md`
